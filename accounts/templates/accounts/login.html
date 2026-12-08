@@ -1,13 +1,24 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 
-{% block title %}Вход{% endblock %}
+{% block title %}{% t "Вход" %}{% endblock %}
 
 {% block content %}
-    <h1>Вход</h1>
+    <h1>{% t "Вход" %}</h1>
+    <p>{% t "Введите логин и пароль." %}</p>
 
-    <form method="post">
+    <form method="post" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Войти</button>
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="field">
+            <label for="id_username">{% t "Имя пользователя" %}</label>
+            <input class="input" type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+        </div>
+        <div class="field">
+            <label for="id_password">{% t "Пароль" %}</label>
+            <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-dark btn-block">{% t "Войти" %}</button>
     </form>
+    <p class="auth-alt">{% t "Нет аккаунта?" %} <a href="{% url 'register' %}">{% t "Зарегистрироваться" %}</a></p>
 {% endblock %}

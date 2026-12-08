@@ -1,0 +1,64 @@
+// Блок-схема исполнения рыночной заявки (trading/services.py, execute_market_order)
+digraph market_order {
+    graph [fontname="Arial", nodesep=0.45, ranksep=0.32, splines=ortho, pad=0.2];
+    node  [fontname="Arial", fontsize=11, margin="0.12,0.06", shape=box, width=2.8, height=0.5, color=black, penwidth=1.2];
+    edge  [fontname="Arial", fontsize=10, arrowsize=0.7, penwidth=1.1];
+
+    start  [label="Начало", style=rounded, width=1.6];
+    input  [label="Пользователь, актив,\nсторона, количество Q", shape=parallelogram, fixedsize=true, height=0.65, width=3.2];
+    tx     [label="Открыть транзакцию,\nзаблокировать актив и кошелёк\n(select_for_update)", width=3.2];
+    price  [label="Есть текущая\nцена P?", shape=diamond, width=1.9, height=1.0];
+    qty    [label="Q > 0 ?", shape=diamond, width=1.6, height=0.8];
+    side   [label="Покупка?", shape=diamond, width=1.6, height=0.8];
+
+    bsum   [label="S = Q × P,\nокругление до цента вверх", width=2.6];
+    bmin   [label="S ≥ 1 $ ?", shape=diamond, width=1.6, height=0.8];
+    money  [label="Баланс ≥ S ?", shape=diamond, width=1.8, height=0.9];
+    buy    [label="Списать S с баланса,\nувеличить позицию,\nпересчитать среднюю цену", width=2.8];
+
+    pos    [label="Свободно\n(всего − в заявках)\n≥ Q ?", shape=diamond, width=2.2, height=1.2];
+    ssum   [label="S = Q × P,\nокругление до цента вниз", width=2.6];
+    smin   [label="S ≥ 1 $ ?", shape=diamond, width=1.6, height=0.8];
+    sell   [label="Уменьшить позицию,\nзачислить S на баланс", width=2.8];
+
+    rec    [label="Создать заявку (исполнена)\nи запись о сделке"];
+    log    [label="Запись в журнал"];
+    commit [label="Зафиксировать транзакцию"];
+    err    [label="Ошибка ValidationError\n(нет цены, Q ≤ 0, S < 1 $,\nмало денег),\nоткат транзакции", width=2.8];
+    err2   [label="Ошибка ValidationError\n(мало актива или S < 1 $),\nоткат транзакции", width=2.8];
+    join   [shape=point, width=0.04, label=""];
+    out    [label="Сообщение пользователю", shape=parallelogram, fixedsize=true, height=0.65, width=3.2];
+    stop   [label="Конец", style=rounded, width=1.6];
+
+    start -> input -> tx -> price;
+    price -> qty  [xlabel="да "];
+    price -> err  [xlabel="нет "];
+    qty -> side   [xlabel="да "];
+    qty -> err    [xlabel="нет "];
+
+    side -> bsum  [xlabel="да "];
+    bsum -> bmin;
+    bmin -> money [xlabel="да "];
+    bmin -> err   [xlabel="нет "];
+    money -> buy  [xlabel="да "];
+    money -> err  [xlabel="нет "];
+
+    side -> pos   [xlabel="нет "];
+    pos -> ssum   [xlabel="да "];
+    pos -> err2   [xlabel="нет "];
+    ssum -> smin;
+    smin -> sell  [xlabel="да "];
+    smin -> err2  [xlabel="нет "];
+
+    buy -> rec; sell -> rec;
+    rec -> log -> commit;
+    commit -> join [arrowhead=none];
+    err -> join [arrowhead=none];
+    err2 -> join [arrowhead=none];
+    join -> out -> stop;
+
+    {rank=same; bsum; pos}
+    {rank=same; bmin; ssum}
+    {rank=same; money; smin}
+    {rank=same; err2; sell; buy; err}
+}

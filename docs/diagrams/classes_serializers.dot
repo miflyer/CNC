@@ -1,0 +1,16 @@
+// Диаграмма классов: сериализаторы истории сделок, валидатор пароля, middleware языка
+digraph other_classes {
+    graph [fontname="Arial", nodesep=0.6, ranksep=0.8, pad=0.2, splines=spline];
+    node  [fontname="Arial", fontsize=10, shape=plain];
+    edge  [fontname="Arial", fontsize=9, arrowsize=0.8];
+
+    TradeSerializer [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«abstract»<BR/><I>TradeSerializer</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ extension: str<BR ALIGN='LEFT'/>+ content_type: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ to_record(trade): dict «static»<BR ALIGN='LEFT'/>+ serialize(trades): bytes<BR ALIGN='LEFT'/>+ <I>dump(records): bytes</I> «abstract»<BR ALIGN='LEFT'/>+ <I>load(data): list[dict]</I> «abstract»<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    JsonTradeSerializer [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>JsonTradeSerializer</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">extension = "json"<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ dump(records): bytes<BR ALIGN='LEFT'/>+ load(data): list[dict]<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    XmlTradeSerializer [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>XmlTradeSerializer</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">extension = "xml"<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ dump(records): bytes<BR ALIGN='LEFT'/>+ load(data): list[dict]<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    BinaryTradeSerializer [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>BinaryTradeSerializer</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">extension = "bin"<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ dump(records): bytes<BR ALIGN='LEFT'/>+ load(data): list[dict]<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    PasswordStrengthValidator [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>PasswordStrengthValidator</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ validate(password, user)<BR ALIGN='LEFT'/>+ get_help_text(): str<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    LanguageMiddleware [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>LanguageMiddleware</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- get_response: callable<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ __call__(request): HttpResponse<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    JsonTradeSerializer -> TradeSerializer [arrowhead=onormal, arrowsize=1.1];
+    XmlTradeSerializer -> TradeSerializer [arrowhead=onormal, arrowsize=1.1];
+    BinaryTradeSerializer -> TradeSerializer [arrowhead=onormal, arrowsize=1.1];
+}

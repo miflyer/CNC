@@ -1,0 +1,26 @@
+// Информационная модель: модели Django и связи между ними
+digraph models {
+    graph [fontname="Arial", nodesep=0.6, ranksep=0.8, pad=0.2, splines=true];
+    node  [fontname="Arial", fontsize=10, shape=plain];
+    edge  [fontname="Arial", fontsize=9, arrowsize=0.8];
+
+    User [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>User</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>username: str (уникальный)<BR ALIGN='LEFT'/>password: str (хеш)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Wallet [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Wallet</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>FK user_id: int (уникальный)<BR ALIGN='LEFT'/>balance: Decimal(14,2)<BR ALIGN='LEFT'/>created_at: datetime<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Asset [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Asset</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>ticker: str (уникальный)<BR ALIGN='LEFT'/>symbol: str (уникальный)<BR ALIGN='LEFT'/>name: str<BR ALIGN='LEFT'/>asset_type: enum {crypto, forex}<BR ALIGN='LEFT'/>is_active: bool<BR ALIGN='LEFT'/>current_price: Decimal(20,8)<BR ALIGN='LEFT'/>change_24h: Decimal(10,2)<BR ALIGN='LEFT'/>updated_at: datetime<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Candle [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Candle</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>FK asset_id: int<BR ALIGN='LEFT'/>interval: str {1h, 1d}<BR ALIGN='LEFT'/>timestamp: datetime<BR ALIGN='LEFT'/>open, high, low, close: Decimal<BR ALIGN='LEFT'/>volume: Decimal<BR ALIGN='LEFT'/>UK (asset, interval, timestamp)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    CurrencyRate [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>CurrencyRate</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>code: str (уникальный)<BR ALIGN='LEFT'/>rate: Decimal(12,6)<BR ALIGN='LEFT'/>updated_at: datetime<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Order [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Order</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>FK user_id: int<BR ALIGN='LEFT'/>FK asset_id: int<BR ALIGN='LEFT'/>side: enum {buy, sell}<BR ALIGN='LEFT'/>order_type: enum {market, limit}<BR ALIGN='LEFT'/>status: enum {pending, executed, cancelled}<BR ALIGN='LEFT'/>quantity: Decimal(20,8)<BR ALIGN='LEFT'/>price: Decimal(20,8)<BR ALIGN='LEFT'/>created_at, executed_at: datetime<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Trade [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Trade</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>FK user_id: int<BR ALIGN='LEFT'/>FK asset_id: int<BR ALIGN='LEFT'/>FK order_id: int (может быть пустым)<BR ALIGN='LEFT'/>side: enum {buy, sell}<BR ALIGN='LEFT'/>quantity: Decimal(20,8)<BR ALIGN='LEFT'/>price: Decimal(20,8)<BR ALIGN='LEFT'/>total: Decimal(20,2)<BR ALIGN='LEFT'/>created_at: datetime<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Position [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>Position</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">PK id: int<BR ALIGN='LEFT'/>FK user_id: int<BR ALIGN='LEFT'/>FK asset_id: int<BR ALIGN='LEFT'/>quantity: Decimal(20,8) — всего<BR ALIGN='LEFT'/>reserved_quantity: Decimal(20,8) — в заявках<BR ALIGN='LEFT'/>avg_price: Decimal(20,8)<BR ALIGN='LEFT'/>UK (user, asset)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    User -> Wallet [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="1", label="владеет"];
+    User -> Order [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label="размещает"];
+    User -> Trade [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label="совершает"];
+    User -> Position [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label="держит"];
+    Asset -> Candle [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label="история цен"];
+    Asset -> Order [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label=""];
+    Asset -> Trade [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label=""];
+    Asset -> Position [dir=both, arrowtail=none, arrowhead=none, taillabel="1", headlabel="0..*", label=""];
+    Order -> Trade [dir=both, arrowtail=none, arrowhead=none, taillabel="0..1", headlabel="0..*", label="исполнена в"];
+    {rank=same; User; Asset; CurrencyRate}
+    {rank=same; Wallet; Order; Candle}
+}

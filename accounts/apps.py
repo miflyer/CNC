@@ -6,5 +6,6 @@ class AccountsConfig(AppConfig):
     name = "accounts"
 
     def ready(self):
+        """Подключает обработчики сигналов при старте приложения."""
         # подключаем обработчики сигналов
         import accounts.signals  # noqa: F401

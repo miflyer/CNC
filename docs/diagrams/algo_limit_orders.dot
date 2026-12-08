@@ -1,0 +1,39 @@
+// Блок-схема обработки лимитных заявок (trading/services.py, process_pending_limit_orders)
+digraph limit_orders {
+    graph [fontname="Arial", nodesep=0.5, ranksep=0.35, splines=ortho, pad=0.2];
+    node  [fontname="Arial", fontsize=11, margin="0.12,0.06", shape=box, width=2.8, height=0.5, color=black, penwidth=1.2];
+    edge  [fontname="Arial", fontsize=10, arrowsize=0.7, penwidth=1.1];
+
+    start  [label="Начало\n(после обновления цен)", style=rounded, width=2.2];
+    load   [label="Выбрать заявки со статусом\n«ожидает»"];
+    loop   [label="Для каждой заявки", shape=hexagon, width=2.6];
+    side   [label="Покупка?", shape=diamond, width=1.6, height=0.8];
+    hitb   [label="Цена ≤ лимита?", shape=diamond, width=2.0, height=0.9];
+    hits   [label="Цена ≥ лимита?", shape=diamond, width=2.0, height=0.9];
+    exec   [label="Исполнить по цене лимита:\nпокупка — добавить актив,\nпродажа — зачислить деньги\n(резерв сделан при размещении)", width=3.2];
+    ok     [label="Исполнено\nуспешно?", shape=diamond, width=1.8, height=0.9];
+    cnt    [label="Счётчик исполненных + 1,\nзапись в журнал"];
+    cancel [label="Отменить заявку,\nвернуть резерв,\nзапись ошибки в журнал"];
+    join   [shape=point, width=0.04, label=""];
+    next   [label="Есть ещё\nзаявки?", shape=diamond, width=1.7, height=0.9];
+    out    [label="Число исполненных заявок", shape=parallelogram, fixedsize=true, height=0.65, width=3.2];
+    stop   [label="Конец", style=rounded, width=1.6];
+
+    start -> load -> loop -> side;
+    side -> hitb [xlabel="да "];
+    side -> hits [xlabel="нет "];
+    hitb -> exec [xlabel="да "];
+    hits -> exec [xlabel="да "];
+    hitb -> join [xlabel="нет ", arrowhead=none];
+    hits -> join [xlabel="нет ", arrowhead=none];
+    exec -> ok;
+    ok -> cnt    [xlabel="да "];
+    ok -> cancel [xlabel="нет "];
+    cnt -> join [arrowhead=none]; cancel -> join [arrowhead=none];
+    join -> next;
+    next -> loop [xlabel="да "];
+    next -> out  [xlabel="нет "];
+    out -> stop;
+    {rank=same; hitb; hits}
+    {rank=same; cnt; cancel}
+}

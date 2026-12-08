@@ -3,6 +3,10 @@ from django.conf import settings
 
 # Класс (модель) кошелька
 class Wallet(models.Model):
+    """Кошелёк игрока: свободные деньги в $. Создаётся автоматически при регистрации
+    (accounts/signals.py). Деньги в позициях и в резерве заявок сюда не входят.
+    """
+
     # Поле пользователя, которому принадлежит кошелек
     user = models.OneToOneField( # OneToOneField — связь «один к одному»: у пользователя ровно один кошелёк
         settings.AUTH_USER_MODEL, # Ссылка на модель пользователя
@@ -14,7 +18,7 @@ class Wallet(models.Model):
     balance = models.DecimalField( # Тип данных - точный, без погрешностей
         max_digits=14,
         decimal_places=2,
-        default=10000,
+        default=settings.START_BALANCE,  # стартовый капитал из настроек
     )
 
     # Поле времени создания кошелька

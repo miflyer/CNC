@@ -1,0 +1,13 @@
+{# Переключатель языка (RU/EN) и темы (светлая/тёмная) — в правом верхнем углу #}
+<div class="segmented lang-switch" role="group" aria-label="{% t 'Язык интерфейса' %}">
+    <form method="post" action="{% url 'set_language' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" name="language" value="ru" aria-pressed="{% if lang == 'ru' %}true{% else %}false{% endif %}" title="Русский · BYN">RU</button>
+        <button type="submit" name="language" value="en" aria-pressed="{% if lang == 'en' %}true{% else %}false{% endif %}" title="English · USD">EN</button>
+    </form>
+</div>
+<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="{% t 'Сменить тему' %}" title="{% t 'Сменить тему' %}">
+    <span class="icon-moon">{% include "includes/icon.html" with name="moon" %}</span>
+    <span class="icon-sun">{% include "includes/icon.html" with name="sun" %}</span>
+</button>

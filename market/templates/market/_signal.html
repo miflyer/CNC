@@ -1,0 +1,41 @@
+{# Карточка подсказки. Рендерится при загрузке страницы и заново по запросу JS (market.views.asset_signal) #}
+{% with s=signal %}
+<div class="signal is-{{ s.action }}" data-signal-url="{% url 'asset_signal' asset.symbol %}">
+    <div class="signal-top">
+        <span>{% t "Подсказка" %}</span>
+        <span>SMA{{ sma_period }}</span>
+    </div>
+
+    <div class="signal-action">
+        {% if s.action == "buy" %}{% t "Покупать" %}{% elif s.action == "sell" %}{% t "Продавать" %}{% else %}{% t "Держать" %}{% endif %}
+        {% if s.forecast == "up" %}↑{% elif s.forecast == "down" %}↓{% endif %}
+    </div>
+
+    <p class="signal-text">
+        {% if not s.enough_data %}
+            {% t "Мало данных для анализа, нужно хотя бы 5 свечей." %}
+        {% elif s.action == "buy" %}
+            {% t "Цена сильно упала ниже средней. После такого падения часто бывает отскок, поэтому график скорее пойдёт вверх." %}
+        {% elif s.action == "sell" %}
+            {% t "Цена сильно выросла выше средней. После такого роста часто бывает откат, поэтому график скорее пойдёт вниз." %}
+        {% elif s.forecast == "up" %}
+            {% t "Цена близко к средней. Короткий тренд вверх." %}
+        {% elif s.forecast == "down" %}
+            {% t "Цена близко к средней. Короткий тренд вниз." %}
+        {% else %}
+            {% t "Цена близко к средней, явного движения нет." %}
+        {% endif %}
+    </p>
+
+    {% if s.enough_data %}
+        <dl class="kv">
+            <dt>{% t "Текущая цена" %}</dt><dd>{% price asset.current_price %}</dd>
+            <dt>{% t "Средняя за" %} {{ s.candles }} {% t "свечей" %} ({% if signal_interval == "1h" %}{% t "1 час" %}{% else %}{% t "1 день" %}{% endif %})</dt><dd>{% price s.sma %}</dd>
+            <dt>{% t "Отклонение от средней" %}</dt><dd class="{% if s.deviation >= 0 %}positive{% else %}negative{% endif %}">{% pct s.deviation %}</dd>
+            <dt>{% t "Порог сигнала" %}</dt><dd>± {% pct s.threshold False %}</dd>
+        </dl>
+    {% endif %}
+
+    <p class="disclaimer">{% t "Это простой расчёт по средней цене, а не инвестиционный совет." %}</p>
+</div>
+{% endwith %}

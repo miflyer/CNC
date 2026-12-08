@@ -1,43 +1,55 @@
 {% extends "base.html" %}
 
-{% block title %}История сделок — Биржа CNC{% endblock %}
+{% block title %}{% t "История сделок" %}{% endblock %}
+{% block crumbs %}<a href="{% url 'portfolio' %}">{% t "Портфель" %}</a>{% include "includes/icon.html" with name="chevron" %}<b>{% t "История" %}</b>{% endblock %}
 
 {% block content %}
-    <h1>История сделок</h1>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">{% t "История сделок" %}</h1>
+            <p class="page-sub">{% t "Все исполненные покупки и продажи" %}</p>
+        </div>
+        {% if page_obj.paginator.count %}
+            <div class="export">
+                <span class="muted">{% t "Скачать" %}:</span>
+                <a class="btn btn-secondary btn-sm" href="{% url 'history_export' 'json' %}">JSON</a>
+                <a class="btn btn-secondary btn-sm" href="{% url 'history_export' 'xml' %}">XML</a>
+                <a class="btn btn-secondary btn-sm" href="{% url 'history_export' 'bin' %}" title="{% t 'Двоичный формат (pickle)' %}">BIN</a>
+            </div>
+        {% endif %}
+    </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Время</th><th>Актив</th><th>Сторона</th><th>Количество</th><th>Цена</th><th>Сумма</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for trade in page_obj %}
-                <tr>
-                    <td>{{ trade.created_at|date:"d.m.Y H:i" }}</td>
-                    <td>{{ trade.asset.symbol }}</td>
-                    <td class="{% if trade.side == 'buy' %}positive{% else %}negative{% endif %}">
-                        {{ trade.get_side_display }}
-                    </td>
-                    <td>{{ trade.quantity }}</td>
-                    <td>{{ trade.price }}</td>
-                    <td>{{ trade.total }} $</td>
-                </tr>
-            {% empty %}
-                <tr><td colspan="6">Сделок пока не было.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    {% if page_obj.has_other_pages %}
-        <p class="pagination">
-            {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}">← Новее</a>
-            {% endif %}
-            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
-            {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}">Старее →</a>
-            {% endif %}
-        </p>
-    {% endif %}
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{% t "Время" %}</th><th>{% t "Актив" %}</th><th>{% t "Сторона" %}</th>
+                        <th class="right">{% t "Количество" %}</th><th class="right hide-sm">{% t "Цена" %}</th><th class="right">{% t "Сумма" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in page_obj %}
+                        <tr>
+                            <td class="text-2">{% dt trade.created_at %}</td>
+                            <td><a href="{% url 'asset_detail' trade.asset.symbol %}"><b>{{ trade.asset.symbol }}</b></a></td>
+                            <td><span class="badge {% if trade.side == 'buy' %}badge-up{% else %}badge-down{% endif %}">{% t trade.get_side_display %}</span></td>
+                            <td class="right">{% qty trade.quantity %}</td>
+                            <td class="right hide-sm">{% price trade.price %}</td>
+                            <td class="right"><b>{% money trade.total %}</b></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="empty">{% t "Сделок пока не было." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.has_other_pages %}
+            <div class="card-foot pagination">
+                {% if page_obj.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">← {% t "Новее" %}</a>{% else %}<span></span>{% endif %}
+                <span>{% t "Страница" %} {{ page_obj.number }} {% t "из" %} {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">{% t "Старее" %} →</a>{% else %}<span></span>{% endif %}
+            </div>
+        {% endif %}
+    </div>
 {% endblock %}

@@ -1,13 +1,47 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 
-{% block title %}Регистрация{% endblock %}
+{% block title %}{% t "Регистрация" %}{% endblock %}
 
 {% block content %}
-    <h1>Регистрация</h1>
+    <h1>{% t "Регистрация" %}</h1>
+    <p>{% t "Стартовый капитал" %}: {% money start_balance %} ({% t "виртуальные деньги" %})</p>
 
-    <form method="post">
+    <form method="post" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Зарегистрироваться</button>
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+        <div class="field">
+            <label for="id_username">{% t "Имя пользователя" %}</label>
+            <input class="input" type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autocomplete="username" maxlength="150" required {% if form.username.errors %}aria-invalid="true"{% endif %}>
+            {% for e in form.username.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+        </div>
+
+        <div class="field">
+            <label for="id_password">{% t "Пароль" %}</label>
+            <input class="input" type="password" name="password" id="id_password" autocomplete="new-password" required data-password-strength {% if form.password.errors %}aria-invalid="true"{% endif %}>
+            {% for e in form.password.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+
+            <div class="strength" data-score="0"
+                 data-labels='["{% t "слабый" %}", "{% t "средний" %}", "{% t "хороший" %}", "{% t "надёжный" %}"]'>
+                <div class="strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                <div class="strength-label" aria-live="polite">{% t "Надёжность" %}: <b data-strength-text>—</b></div>
+                <ul class="checklist">
+                    <li data-rule="length">{% t "Не меньше 8 символов" %}</li>
+                    <li data-rule="lower">{% t "Строчная буква" %}</li>
+                    <li data-rule="upper">{% t "Заглавная буква" %}</li>
+                    <li data-rule="digit">{% t "Цифра" %}</li>
+                    <li data-rule="special">{% t "Спецсимвол (!@#$% и т. п.)" %}</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="id_password_confirm">{% t "Повторите пароль" %}</label>
+            <input class="input" type="password" name="password_confirm" id="id_password_confirm" autocomplete="new-password" required {% if form.password_confirm.errors %}aria-invalid="true"{% endif %}>
+            {% for e in form.password_confirm.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-dark btn-block">{% t "Зарегистрироваться" %}</button>
     </form>
+    <p class="auth-alt">{% t "Уже есть аккаунт?" %} <a href="{% url 'login' %}">{% t "Войти" %}</a></p>
 {% endblock %}

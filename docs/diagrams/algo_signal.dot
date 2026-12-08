@@ -1,0 +1,39 @@
+// Блок-схема алгоритма подсказки «покупать / продавать / держать» (market/analysis.py, make_signal)
+digraph signal {
+    graph [fontname="Arial", nodesep=0.5, ranksep=0.4, splines=ortho, pad=0.2];
+    node  [fontname="Arial", fontsize=11, margin="0.12,0.06", shape=box, width=2.6, height=0.5, color=black, penwidth=1.2];
+    edge  [fontname="Arial", fontsize=10, arrowsize=0.7, penwidth=1.1];
+
+    start   [label="Начало", shape=box, style=rounded, width=1.6];
+    input   [label="Текущая цена P,\nпоследние N закрытий,\nтип актива", shape=parallelogram, fixedsize=true, height=0.65, width=2.8];
+    enough  [label="P известна\nи N ≥ 5?", shape=diamond, width=2.2, height=1.0];
+    nodata  [label="Сигнал «Держать»,\nданных недостаточно"];
+    sma     [label="SMA = среднее\nпоследних 20 закрытий"];
+    dev     [label="D = (P − SMA) / SMA × 100 %"];
+    thr     [label="Порог T:\n2 % — крипта, 0,5 % — валюта"];
+    isdrop  [label="D ≤ −T ?", shape=diamond, width=1.8, height=0.9];
+    buy     [label="Сигнал «Покупать»,\nпрогноз — рост"];
+    isrise  [label="D ≥ T ?", shape=diamond, width=1.8, height=0.9];
+    sell    [label="Сигнал «Продавать»,\nпрогноз — снижение"];
+    hold    [label="Сигнал «Держать»"];
+    trend   [label="Тренд: сравнить P с ценой\n5 свечей назад"];
+    join    [shape=point, width=0.04, label=""];
+    output  [label="Вывод сигнала,\nпрогноза и D", shape=parallelogram, fixedsize=true, height=0.65, width=2.4];
+    stop    [label="Конец", shape=box, style=rounded, width=1.6];
+
+    start -> input -> enough;
+    enough -> sma    [xlabel="да "];
+    enough -> nodata [xlabel="нет "];
+    sma -> dev -> thr -> isdrop;
+    isdrop -> buy    [xlabel="да "];
+    isdrop -> isrise [xlabel="нет "];
+    isrise -> sell   [xlabel="да "];
+    isrise -> hold   [xlabel="нет "];
+    hold -> trend;
+    {rank=same; isdrop; buy}
+    {rank=same; isrise; sell}
+    {rank=same; enough; nodata}
+    buy -> join [arrowhead=none]; sell -> join [arrowhead=none];
+    trend -> join [arrowhead=none]; nodata -> join [arrowhead=none];
+    join -> output -> stop;
+}

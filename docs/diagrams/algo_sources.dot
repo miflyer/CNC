@@ -1,0 +1,38 @@
+// Блок-схема получения котировок с переключением источников
+// (market/sources.py: FallbackSource._first_successful, PriceSource._get_json)
+digraph sources {
+    graph [fontname="Arial", nodesep=0.5, ranksep=0.4, splines=ortho, pad=0.2];
+    node  [fontname="Arial", fontsize=11, margin="0.12,0.06", shape=box, width=2.8, height=0.5, color=black, penwidth=1.2];
+    edge  [fontname="Arial", fontsize=10, arrowsize=0.7, penwidth=1.1];
+
+    start   [label="Начало", style=rounded, width=1.6];
+    input   [label="Список активов,\nтип актива", shape=parallelogram, fixedsize=true, height=0.65, width=3.2];
+    factory [label="Фабрика source_for():\nкрипта → цепочка Binance → Kraken,\nвалюта → Frankfurter", width=3.4];
+    loop    [label="Для каждого источника\nв цепочке", shape=hexagon, width=3.0];
+    supp    [label="Источник\nподдерживает\nактивы?", shape=diamond, width=2.0, height=1.1];
+    req     [label="HTTP-запрос к API\n(таймаут 15 с)"];
+    ok      [label="Ответ получен\nбез ошибок?", shape=diamond, width=2.0, height=1.0];
+    parse   [label="Привести ответ к общему\nвиду Quote (цена, изменение)"];
+    log     [label="Записать предупреждение\nв журнал, запомнить ошибку"];
+    more    [label="Есть следующий\nисточник?", shape=diamond, width=2.0, height=1.0];
+    fail    [label="Ошибка «все источники\nнедоступны»"];
+    save    [label="Сохранить цены в БД\n(bulk_update)"];
+    join    [shape=point, width=0.04, label=""];
+    out     [label="Котировки обновлены\nили список ошибок", shape=parallelogram, fixedsize=true, height=0.65, width=3.0];
+    stop    [label="Конец", style=rounded, width=1.6];
+
+    start -> input -> factory -> loop -> supp;
+    supp -> req  [xlabel="да "];
+    supp -> more [xlabel="нет "];
+    req -> ok;
+    ok -> parse [xlabel="да "];
+    ok -> log   [xlabel="нет "];
+    log -> more;
+    more -> loop [xlabel="да "];
+    more -> fail [xlabel="нет "];
+    parse -> save;
+    save -> join [arrowhead=none];
+    fail -> join [arrowhead=none];
+    join -> out -> stop;
+    {rank=same; ok; log}
+}

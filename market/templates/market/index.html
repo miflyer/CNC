@@ -1,63 +1,101 @@
 {% extends "base.html" %}
 
-{% block title %}Рынок — Биржа CNC{% endblock %}
+{% block title %}{% t "Рынок" %}{% endblock %}
 
 {% block content %}
-    <h1>Рынок</h1>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">{% t "Рынок" %}</h1>
+            <p class="page-sub">{% t "Криптовалюты и валютные пары по реальным котировкам" %}</p>
+        </div>
+        {% if stats.last_update %}<span class="updated">{% t "Обновлено" %} {% dt stats.last_update %}</span>{% endif %}
+    </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Актив</th>
-                <th>Цена, $</th>
-                <th>24ч, %</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for a in assets %}
-                <tr>
-                    <td>
-                        <a href="{% url 'asset_detail' a.symbol %}"><strong>{{ a.symbol }}</strong></a>
-                        <span class="muted">{{ a.name }}</span>
-                    </td>
-                    <td class="js-price" data-symbol="{{ a.symbol }}">{{ a.current_price }}</td>
-                    <td class="js-change {% if a.change_24h >= 0 %}positive{% else %}negative{% endif %}" data-symbol="{{ a.symbol }}">
-                        {{ a.change_24h }} %
-                    </td>
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="3">
-                        Цен пока нет. Запусти <code>python manage.py update_prices</code>
-                        и обнови страницу.
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">{% t "Активов в торговле" %}</div>
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-meta">{% t "крипта и валюты" %}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">{% t "Растут за 24 ч" %}</div>
+            <div class="stat-value">{{ stats.rising }}</div>
+            <div class="stat-meta">{% t "из" %} {{ stats.total }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">{% t "Падают за 24 ч" %}</div>
+            <div class="stat-value">{{ stats.falling }}</div>
+            <div class="stat-meta">{% t "из" %} {{ stats.total }}</div>
+        </div>
+        <div class="stat">
+            {% if lang == "ru" %}
+                <div class="stat-label">{% t "Курс НБРБ" %}</div>
+                <div class="stat-value">{% price 1 %}</div>
+                <div class="stat-meta">{% t "за 1 доллар США" %}{% if not byn_rate %} · {% t "запасной курс" %}{% endif %}</div>
+            {% else %}
+                <div class="stat-label">{% t "Последнее обновление" %}</div>
+                <div class="stat-value">{% if stats.last_update %}{{ stats.last_update|date:"H:i" }}{% else %}—{% endif %}</div>
+                <div class="stat-meta">{% if stats.last_update %}{% dt stats.last_update "date" %}{% endif %}</div>
+            {% endif %}
+        </div>
+    </div>
 
-    <script>
-        // Этап 8: обновление цен polling'ом каждые 10 секунд
-        async function refreshPrices() {
-            try {
-                const resp = await fetch("{% url 'prices' %}");
-                const data = await resp.json();
-                document.querySelectorAll(".js-price").forEach(cell => {
-                    const item = data[cell.dataset.symbol];
-                    if (item) cell.textContent = item.price;
-                });
-                document.querySelectorAll(".js-change").forEach(cell => {
-                    const item = data[cell.dataset.symbol];
-                    if (!item) return;
-                    const change = parseFloat(item.change);
-                    cell.textContent = item.change + " %";
-                    cell.className = "js-change " + (change >= 0 ? "positive" : "negative");
-                    cell.dataset.symbol = cell.dataset.symbol;
-                });
-            } catch (e) {
-                // Сервер недоступен — оставляем старые цены
-            }
-        }
-        setInterval(refreshPrices, 10000);
-    </script>
+    <div class="card">
+        <div class="toolbar">
+            <div class="card-title">{% t "Котировки" %}</div>
+            <div class="segmented" role="tablist" aria-label="{% t 'Фильтр активов' %}" data-asset-filter>
+                <button type="button" role="tab" aria-selected="true" data-filter="all">{% t "Все" %}</button>
+                <button type="button" role="tab" aria-selected="false" data-filter="crypto">{% t "Крипта" %}</button>
+                <button type="button" role="tab" aria-selected="false" data-filter="forex">{% t "Валюты" %}</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{% t "Актив" %}</th>
+                        <th class="right">{% t "Цена" %}</th>
+                        <th class="right">{% t "24 ч" %}</th>
+                        <th class="hide-sm">{% t "Динамика" %}</th>
+                        <th class="hide-sm">{% t "Подсказка" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% with a=row.asset %}
+                        <tr class="is-link" data-href="{% url 'asset_detail' a.symbol %}" data-type="{{ a.asset_type }}">
+                            <td>
+                                <a href="{% url 'asset_detail' a.symbol %}" class="asset-cell"><b>{{ a.symbol }}</b><span>{% t a.name %}</span></a>
+                            </td>
+                            <td class="right"><b class="num" data-live-price="{{ a.symbol }}">{% price a.current_price %}</b></td>
+                            <td class="right">
+                                <span class="badge {% if a.change_24h >= 0 %}badge-up{% else %}badge-down{% endif %}" data-live-change="{{ a.symbol }}">{% pct a.change_24h %}</span>
+                            </td>
+                            <td class="hide-sm">
+                                {% if row.sparkline %}
+                                    <svg class="sparkline {% if row.spark_up %}up{% else %}down{% endif %}" width="112" height="32" viewBox="0 0 112 32" aria-hidden="true">
+                                        <polyline points="{{ row.sparkline }}"/>
+                                    </svg>
+                                {% else %}<span class="muted">—</span>{% endif %}
+                            </td>
+                            <td class="hide-sm">
+                                {% with s=row.signal.action %}
+                                <span class="badge {% if s == 'buy' %}badge-up{% elif s == 'sell' %}badge-down{% else %}badge-hold{% endif %}">
+                                    {% if s == "buy" %}{% t "Покупать" %}{% elif s == "sell" %}{% t "Продавать" %}{% else %}{% t "Держать" %}{% endif %}
+                                </span>
+                                {% endwith %}
+                            </td>
+                        </tr>
+                        {% endwith %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty">
+                                {% t "Цен пока нет. Запустите" %} <code>python manage.py update_prices</code> {% t "и обновите страницу." %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 {% endblock %}

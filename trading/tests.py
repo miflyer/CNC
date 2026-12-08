@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from market.models import Asset
+from market.models import Asset, CurrencyRate
 from trading.models import Order, Position, Trade
 from trading.services import (
     cancel_order,
@@ -122,9 +122,11 @@ class TradingServiceTests(TestCase):
         execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("10"))
         order = place_limit_order(self.user, self.asset.pk, Order.Side.SELL, Decimal("5"), Decimal("120"))
 
-        # актив зарезервирован: доступно 5 из 10
+        # актив зарезервирован: всего 10, из них 5 в заявке, свободно 5
         position = Position.objects.get(user=self.user, asset=self.asset)
-        self.assertEqual(position.quantity, Decimal("5"))
+        self.assertEqual(position.quantity, Decimal("10"))
+        self.assertEqual(position.reserved_quantity, Decimal("5"))
+        self.assertEqual(position.available, Decimal("5"))
 
         self.asset.current_price = Decimal("121")
         self.asset.save()
@@ -162,7 +164,7 @@ class TradeViewTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.post("/trade/", {
             "asset": self.asset.pk, "side": "buy", "order_type": "market",
-            "quantity": "2", "asset_symbol": "TEST",
+            "quantity": "2",
         })
         self.assertRedirects(resp, "/asset/TEST/")
         self.user.wallet.refresh_from_db()  # объект закэширован на момент создания
@@ -172,7 +174,173 @@ class TradeViewTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.post("/trade/", {
             "asset": self.asset.pk, "side": "buy", "order_type": "market",
-            "quantity": "999", "asset_symbol": "TEST",
+            "quantity": "999",
         }, follow=True)
         self.assertContains(resp, "Недостаточно средств")
         self.assertEqual(self.user.wallet.balance, Decimal("10000.00"))
+
+    def test_error_message_in_english_with_dollars(self):
+        self.client.force_login(self.user)
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/"})
+        resp = self.client.post("/trade/", {
+            "asset": self.asset.pk, "side": "buy", "order_type": "market",
+            "quantity": "999",
+        }, follow=True)
+        self.assertContains(resp, "Insufficient funds: need $99,900.00")
+
+    def test_limit_price_in_byn_is_converted_to_usd(self):
+        """На русском цену лимита вводят в BYN: 300 Br при курсе 3 = 100 $."""
+        CurrencyRate.objects.create(code="BYN", rate=Decimal("3"))
+        self.client.force_login(self.user)
+        self.client.post("/trade/", {
+            "asset": self.asset.pk, "side": "buy", "order_type": "limit",
+            "quantity": "2", "limit_price": "270",
+        })
+        order = Order.objects.get()
+        self.assertEqual(order.price, Decimal("90"))
+        self.user.wallet.refresh_from_db()
+        self.assertEqual(self.user.wallet.balance, Decimal("9820.00"))  # зарезервировано 2 * 90 $
+
+    def test_limit_order_without_price_rejected(self):
+        self.client.force_login(self.user)
+        resp = self.client.post("/trade/", {
+            "asset": self.asset.pk, "side": "buy", "order_type": "limit",
+            "quantity": "2",
+        }, follow=True)
+        self.assertContains(resp, "Проверьте данные заявки")
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_cancel_from_portfolio_redirects_back(self):
+        self.client.force_login(self.user)
+        order = place_limit_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"), Decimal("90"))
+        resp = self.client.post(f"/orders/{order.pk}/cancel/", {"next": "portfolio"})
+        self.assertRedirects(resp, "/portfolio/")
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.CANCELLED)
+
+    def test_cannot_cancel_someone_elses_order(self):
+        other = User.objects.create_user(username="other", password="pass12345")
+        order = place_limit_order(other, self.asset.pk, Order.Side.BUY, Decimal("1"), Decimal("90"))
+        self.client.force_login(self.user)
+        resp = self.client.post(f"/orders/{order.pk}/cancel/")
+        self.assertEqual(resp.status_code, 404)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.PENDING)
+
+
+class TradingLoggingTests(TestCase):
+    """Сделки и отмены попадают в журнал."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="trader", password="pass12345")
+        self.asset = Asset.objects.create(
+            ticker="TESTUSDT", symbol="TEST", name="Test Coin",
+            asset_type=Asset.AssetType.CRYPTO, current_price=Decimal("100"),
+        )
+
+    def test_market_order_is_logged(self):
+        with self.assertLogs("trading.services", level="INFO") as logs:
+            execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"))
+        self.assertIn("Рыночная сделка", logs.output[0])
+        self.assertIn("trader", logs.output[0])
+
+    def test_cancel_is_logged(self):
+        order = place_limit_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"), Decimal("90"))
+        with self.assertLogs("trading.services", level="INFO") as logs:
+            cancel_order(self.user, order.pk)
+        self.assertIn("отменена", logs.output[0])
+
+
+class ReserveAndRoundingTests(TestCase):
+    """Исправленные ошибки: резерв актива, средняя цена, округление, минимальная сумма."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="trader", password="pass12345")
+        self.asset = Asset.objects.create(
+            ticker="TESTUSDT", symbol="TEST", name="Test Coin",
+            asset_type=Asset.AssetType.CRYPTO, current_price=Decimal("50000"),
+        )
+
+    def set_price(self, value):
+        self.asset.current_price = Decimal(value)
+        self.asset.save()
+
+    def test_avg_price_survives_cancelled_limit_sell(self):
+        """1 шт. по 50k → лимитная продажа → покупка ещё 1 по 60k → отмена продажи.
+        Средняя цена должна быть (50k + 60k) / 2 = 55k."""
+        self.user.wallet.balance = Decimal("200000")
+        self.user.wallet.save()
+        execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"))
+        order = place_limit_order(self.user, self.asset.pk, Order.Side.SELL, Decimal("1"), Decimal("70000"))
+        self.set_price("60000")
+        execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"))
+        cancel_order(self.user, order.pk)
+
+        position = Position.objects.get(user=self.user, asset=self.asset)
+        self.assertEqual(position.quantity, Decimal("2"))
+        self.assertEqual(position.reserved_quantity, Decimal("0"))
+        self.assertEqual(position.avg_price, Decimal("55000"))
+
+    def test_reserved_asset_cannot_be_sold_twice(self):
+        self.user.wallet.balance = Decimal("100000")
+        self.user.wallet.save()
+        execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"))
+        place_limit_order(self.user, self.asset.pk, Order.Side.SELL, Decimal("1"), Decimal("70000"))
+        with self.assertRaises(ValidationError):
+            execute_market_order(self.user, self.asset.pk, Order.Side.SELL, Decimal("0.5"))
+
+    def test_limit_sell_executes_from_reserve(self):
+        self.user.wallet.balance = Decimal("100000")
+        self.user.wallet.save()
+        execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("1"))
+        place_limit_order(self.user, self.asset.pk, Order.Side.SELL, Decimal("1"), Decimal("60000"))
+        self.set_price("61000")
+        process_pending_limit_orders()
+        position = Position.objects.get(user=self.user, asset=self.asset)
+        self.assertEqual((position.quantity, position.reserved_quantity, position.avg_price), (0, 0, 0))
+
+    def test_tiny_purchase_is_not_free(self):
+        """0.00000008 × 50 000 = 0.004 $: раньше округлялось до 0.00 $ — покупка бесплатно."""
+        with self.assertRaises(ValidationError) as ctx:
+            execute_market_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("0.00000008"))
+        self.assertEqual(ctx.exception.code, "too_small")
+        self.user.wallet.refresh_from_db()
+        self.assertEqual(self.user.wallet.balance, Decimal("10000"))
+        self.assertFalse(Position.objects.filter(quantity__gt=0).exists())
+
+    def test_buy_rounds_up_sell_rounds_down(self):
+        from trading.services import buy_cost, sell_proceeds
+
+        self.assertEqual(buy_cost(Decimal("1"), Decimal("1.001")), Decimal("1.01"))
+        self.assertEqual(sell_proceeds(Decimal("1"), Decimal("1.009")), Decimal("1.00"))
+
+    def test_cancel_returns_exact_reserve(self):
+        self.set_price("1.234567")
+        order = place_limit_order(self.user, self.asset.pk, Order.Side.BUY, Decimal("3"), Decimal("1.111111"))
+        self.user.wallet.refresh_from_db()
+        reserved = Decimal("10000") - self.user.wallet.balance
+        self.assertEqual(reserved, Decimal("3.34"))  # 3.333333 → вверх до 3.34
+        cancel_order(self.user, order.pk)
+        self.user.wallet.refresh_from_db()
+        self.assertEqual(self.user.wallet.balance, Decimal("10000"))
+
+
+class TradeViewErrorTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="trader", password="pass12345")
+        self.asset = Asset.objects.create(
+            ticker="TESTUSDT", symbol="TEST", name="Test Coin",
+            asset_type=Asset.AssetType.CRYPTO, current_price=Decimal("100"),
+        )
+        self.client.force_login(self.user)
+
+    def test_specific_form_error_is_shown(self):
+        resp = self.client.post("/trade/", {
+            "asset": self.asset.pk, "side": "buy", "order_type": "limit", "quantity": "2",
+        }, follow=True)
+        self.assertContains(resp, "Для лимитной заявки укажите цену")
+        self.assertRedirects(resp, "/asset/TEST/")
+
+    def test_bad_asset_redirects_home_instead_of_500(self):
+        resp = self.client.post("/trade/", {"asset": 99999, "side": "buy", "order_type": "market", "quantity": "1"})
+        self.assertRedirects(resp, "/", fetch_redirect_response=False)

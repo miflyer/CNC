@@ -1,3 +1,1 @@
-from django.contrib import admin
-
-# Register your models here.
+"""Своих моделей у портфеля нет, поэтому и регистрировать в админке нечего."""

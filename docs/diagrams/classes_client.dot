@@ -1,0 +1,50 @@
+// Диаграмма классов клиентской части (static/js)
+digraph client {
+    graph [fontname="Arial", nodesep=0.3, ranksep=0.45, pad=0.2, splines=spline, newrank=true];
+    node [fontname="Arial", fontsize=10, shape=plain];
+    edge [fontname="Arial", fontsize=9, arrowsize=0.8];
+    App [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER">«main.js»<BR/><B>App</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ bus: EventBus<BR ALIGN='LEFT'/>+ fmt: Formatter<BR ALIGN='LEFT'/>+ api: ApiClient<BR ALIGN='LEFT'/>+ dialog: ConfirmDialog<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ start()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    EventBus [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>EventBus</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ emit(name, detail)<BR ALIGN='LEFT'/>+ on(name, handler)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    EventTarget [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER">«браузер»<BR/><B>EventTarget</B></TD></TR></TABLE>>];
+    Formatter [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>Formatter</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- #locale<BR ALIGN='LEFT'/>- #currency<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ money(usd)<BR ALIGN='LEFT'/>+ price(usd)<BR ALIGN='LEFT'/>+ percent(v)<BR ALIGN='LEFT'/>+ toUsd(v) / toDisplay(v)<BR ALIGN='LEFT'/>+ priceDecimals(v) «static»<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    ApiClient [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>ApiClient</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ urls<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- #getJson(url)<BR ALIGN='LEFT'/>+ prices()<BR ALIGN='LEFT'/>+ candles(url, interval)<BR ALIGN='LEFT'/>+ signal(url)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    ConfirmDialog [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>ConfirmDialog</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- #dialog<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ ask(config): Promise&lt;bool&gt;<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Component [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER">«базовый»<BR/><B>Component</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ el: HTMLElement<BR ALIGN='LEFT'/>+ app: App<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ mountAll(selector, app) «static»<BR ALIGN='LEFT'/>+ find(selector)<BR ALIGN='LEFT'/>+ findAll(selector)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Poller [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER">«базовый»<BR/><I>Poller</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ intervalMs<BR ALIGN='LEFT'/>- #timer<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ start() / stop()<BR ALIGN='LEFT'/>- #safeTick()<BR ALIGN='LEFT'/>+ <I>tick()</I> «abstract»<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    ThemeSwitcher [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>ThemeSwitcher</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ toggle()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    AssetFilter [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>AssetFilter</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ select(button)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    ClickableRow [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>ClickableRow</B></TD></TR></TABLE>>];
+    LiveValue [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><I>LiveValue</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ symbol<BR ALIGN='LEFT'/>attribute «static»<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ <I>render(item)</I> «abstract»<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    LivePrice [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>LivePrice</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ render(item)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    LiveChange [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>LiveChange</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ render(item)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    ConfirmableForm [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>ConfirmableForm</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- #confirmed<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ confirmation(submitter)<BR ALIGN='LEFT'/>+ onSubmit(event)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    TradeForm [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>TradeForm</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ symbol<BR ALIGN='LEFT'/>+ priceUsd<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ setType(type)<BR ALIGN='LEFT'/>+ totalUsd()<BR ALIGN='LEFT'/>+ renderTotal()<BR ALIGN='LEFT'/>+ confirmation(submitter)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    PasswordMeter [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>PasswordMeter</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">RULES «static»<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ check(pwd) «static»<BR ALIGN='LEFT'/>+ score(pwd) «static»<BR ALIGN='LEFT'/>+ render()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    CandleChart [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>CandleChart</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- #chart<BR ALIGN='LEFT'/>- #candles<BR ALIGN='LEFT'/>- #sma<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ load(interval)<BR ALIGN='LEFT'/>+ sma(data, period) «static»<BR ALIGN='LEFT'/>- #paint()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    PriceTicker [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>PriceTicker</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ tick()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    SignalCard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD ALIGN="CENTER"><B>SignalCard</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ el<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ tick()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    EventBus -> EventTarget [arrowhead=onormal, arrowsize=1.1];
+    LivePrice -> LiveValue [arrowhead=onormal, arrowsize=1.1];
+    LiveChange -> LiveValue [arrowhead=onormal, arrowsize=1.1];
+    TradeForm -> ConfirmableForm [arrowhead=onormal, arrowsize=1.1];
+    LiveValue -> Component [arrowhead=onormal, arrowsize=1.1];
+    ConfirmableForm -> Component [arrowhead=onormal, arrowsize=1.1];
+    PriceTicker -> Poller [arrowhead=onormal, arrowsize=1.1];
+    SignalCard -> Poller [arrowhead=onormal, arrowsize=1.1];
+    Component -> ThemeSwitcher [dir=back, arrowtail=onormal, arrowsize=1.1];
+    Component -> AssetFilter [dir=back, arrowtail=onormal, arrowsize=1.1];
+    Component -> ClickableRow [dir=back, arrowtail=onormal, arrowsize=1.1];
+    Component -> PasswordMeter [dir=back, arrowtail=onormal, arrowsize=1.1];
+    Component -> CandleChart [dir=back, arrowtail=onormal, arrowsize=1.1];
+    App -> EventBus [arrowhead=none, arrowtail=diamond, dir=back];
+    App -> Formatter [arrowhead=none, arrowtail=diamond, dir=back];
+    App -> ApiClient [arrowhead=none, arrowtail=diamond, dir=back];
+    App -> ConfirmDialog [arrowhead=none, arrowtail=diamond, dir=back];
+    Formatter -> LivePrice [style=invis];
+    ApiClient -> TradeForm [style=invis];
+    ConfirmDialog -> PriceTicker [style=invis];
+    {rank=same; EventBus; Formatter; ApiClient; ConfirmDialog}
+    {rank=same; EventTarget; LivePrice; LiveChange; TradeForm; PriceTicker; SignalCard}
+    {rank=same; LiveValue; ConfirmableForm; Poller}
+    {rank=same; ThemeSwitcher; AssetFilter; ClickableRow; PasswordMeter; CandleChart}
+}

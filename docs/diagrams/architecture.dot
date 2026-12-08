@@ -1,0 +1,47 @@
+// Архитектура приложения: клиент, сервер Django (MVT + слой сервисов), внешние API
+digraph architecture {
+    graph [fontname="Arial", compound=true, nodesep=0.35, ranksep=0.55, pad=0.2, splines=spline];
+    node  [fontname="Arial", fontsize=10, shape=box, color=black, penwidth=1.1, width=1.9, height=0.45];
+    edge  [fontname="Arial", fontsize=9, arrowsize=0.7];
+
+    subgraph cluster_client {
+        label="Клиентская часть (браузер)"; fontsize=11; style=solid;
+        html   [label="HTML-страницы\n(шаблоны Django)"];
+        css    [label="style.css\nсветлая / тёмная тема"];
+        appjs  [label="main.js + модули cnc/*.js\n(ES6-классы: живые цены, формы,\nподтверждения, график)"];
+        chart  [label="Lightweight Charts\n(библиотека графиков)"];
+    }
+
+    subgraph cluster_server {
+        label="Серверная часть (Django)"; fontsize=11;
+        mw     [label="Middleware\n(сессии, CSRF, язык)"];
+        urls   [label="Маршрутизация\n(urls.py)"];
+        views  [label="Представления\n(views.py)"];
+        tpl    [label="Шаблоны +\nбиблиотека тегов ui"];
+        subgraph cluster_apps {
+            label="Слой сервисов и модели"; fontsize=10; style=dashed;
+            tsvc  [label="trading.services\nсделки, заявки"];
+            msvc  [label="market.services\n(фасад)"];
+            anal  [label="market.analysis\nподсказка SMA20"];
+            src   [label="market.sources\nPriceSource и наследники"];
+            models[label="Модели (ORM)"];
+        }
+        cmd    [label="Команда update_prices\n/ cron по URL"];
+    }
+
+    db  [label="БД\nSQLite / PostgreSQL", shape=cylinder, width=1.6, height=0.7];
+
+    subgraph cluster_ext {
+        label="Внешние API"; fontsize=11;
+        binance [label="Binance"]; kraken [label="Kraken"]; frank [label="Frankfurter (ЕЦБ)"]; nbrb [label="НБРБ"];
+    }
+
+    html -> mw [label="HTTP-запрос", lhead=cluster_server, ltail=cluster_client];
+    appjs -> urls [label="fetch: JSON\n(/prices/, свечи, сигнал)", style=dashed];
+    mw -> urls -> views;
+    views -> tpl;
+    views -> tsvc; views -> anal; views -> models;
+    tsvc -> models; msvc -> models; models -> db;
+    cmd -> msvc; msvc -> src;
+    src -> binance; src -> kraken; src -> frank; src -> nbrb;
+}

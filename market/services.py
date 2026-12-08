@@ -1,218 +1,106 @@
-"""Загрузка рыночных данных из внешних API.
+"""Загрузка рыночных данных в нашу базу (паттерн «Фасад»).
 
 Принцип: клиенты сайта НИКОГДА не ходят во внешние API напрямую.
-Команда update_prices периодически забирает котировки и свечи
-и складывает их в нашу базу. Сайт раздаёт пользователям свои данные.
+Команда update_prices (или cron по секретному URL) вызывает update_market_data(),
+та забирает котировки и свечи через источники из market/sources.py
+и складывает их в базу. Сайт раздаёт пользователям уже свои данные.
 
-Источники крипты: сначала Binance (везде, кроме дата-центров США,
-где Binance отвечает 451/403), при недоступности — Kraken.
-У каждого источника свой формат ответа, см. _binance_* и _kraken_*.
+Этот модуль не знает, как устроены API Binance или Kraken: он работает
+с абстрактным PriceSource и получает готовые Quote/CandleData.
 """
 
-from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+import logging
 
-import requests
-from django.utils import timezone as dj_timezone
+from django.utils import timezone
 
-from .models import Asset, Candle
+from .models import Asset, Candle, CurrencyRate
+from .sources import NbrbRateSource, SourceUnavailable, source_for
 
-BINANCE_API = "https://api.binance.com"
-FRANKFURTER_API = "https://api.frankfurter.app"
-KRAKEN_API = "https://api.kraken.com/0/public"
-TIMEOUT = 15
+logger = logging.getLogger(__name__)
+
 CRYPTO_INTERVALS = ("1h", "1d")
 FOREX_HISTORY_DAYS = 180
 
-# Kraken не торгует BNB, поэтому вместо него ADA.
-# Вторым элементом — «наследственный» код пары в ответах Kraken
-# (XBT там возвращается как XXBTZUSD).
-KRAKEN_PAIRS = {
-    "BTC": ("XBTUSD", "XXBTZUSD"),
-    "ETH": ("ETHUSD", "XETHZUSD"),
-    "SOL": ("SOLUSD", "SOLUSD"),
-    "ADA": ("ADAUSD", "ADAUSD"),
-}
-KRAKEN_INTERVALS = {"1h": 60, "1d": 1440}
 
+# ---------- Сохранение в базу ----------
 
-def _to_utc(ms_or_iso):
-    """Binance отдаёт миллисекунды, Kraken — секунды, Frankfurter — дату."""
-    if isinstance(ms_or_iso, (int, float)):
-        return datetime.fromtimestamp(ms_or_iso / 1000, tz=timezone.utc)
-    return datetime.fromisoformat(ms_or_iso).replace(tzinfo=timezone.utc)
-
-
-# ---------- Крипто: Binance ----------
-
-def _binance_quotes(assets):
-    """Один пачечный запрос 24ч-тикеров Binance для всех крипто-активов."""
-    symbols = ",".join(f'"{a.ticker}"' for a in assets)
-    resp = requests.get(
-        f"{BINANCE_API}/api/v3/ticker/24hr",
-        params={"symbols": f"[{symbols}]"},
-        timeout=TIMEOUT,
-    )
-    resp.raise_for_status()
-    quotes = {q["symbol"]: q for q in resp.json()}
-    now = dj_timezone.now()
+def save_quotes(assets, quotes):
+    """Записывает котировки {символ: Quote} в поля актива одним запросом."""
+    now = timezone.now()
+    updated = []
     for asset in assets:
-        quote = quotes.get(asset.ticker)
+        quote = quotes.get(asset.symbol)
         if not quote:
             continue
-        asset.current_price = Decimal(quote["lastPrice"])
-        asset.change_24h = Decimal(quote["priceChangePercent"])
+        asset.current_price = quote.price
+        asset.change_24h = quote.change_24h
         asset.updated_at = now
-    Asset.objects.bulk_update(assets, ["current_price", "change_24h", "updated_at"])
+        updated.append(asset)
+    Asset.objects.bulk_update(updated, ["current_price", "change_24h", "updated_at"])
+    return len(updated)
 
 
-def _binance_candles(asset, interval, limit=200):
-    resp = requests.get(
-        f"{BINANCE_API}/api/v3/klines",
-        params={"symbol": asset.ticker, "interval": interval, "limit": limit},
-        timeout=TIMEOUT,
+def save_candles(asset, interval, candles):
+    """Сохраняет свечи: новые добавляет, уже существующие обновляет.
+
+    Последняя свеча в ответе биржи ещё не закрыта (час или день не закончился),
+    её максимум, минимум и цена закрытия меняются. Поэтому при совпадении
+    (актив, интервал, время) свеча не пропускается, а перезаписывается —
+    иначе она «замёрзла» бы с ценами на момент первой загрузки.
+    """
+    Candle.objects.bulk_create(
+        [
+            Candle(
+                asset=asset, interval=interval, timestamp=c.timestamp,
+                open=c.open, high=c.high, low=c.low, close=c.close, volume=c.volume,
+            )
+            for c in candles
+        ],
+        update_conflicts=True,
+        unique_fields=["asset", "interval", "timestamp"],
+        update_fields=["open", "high", "low", "close", "volume"],
     )
-    resp.raise_for_status()
-    candles = [
-        Candle(
-            asset=asset,
-            interval=interval,
-            timestamp=_to_utc(row[0]),
-            open=row[1],
-            high=row[2],
-            low=row[3],
-            close=row[4],
-            volume=row[5],
-        )
-        for row in resp.json()
-    ]
-    Candle.objects.bulk_create(candles, ignore_conflicts=True)
 
 
-# ---------- Крипто: Kraken (запасной, работает в США) ----------
-
-def _kraken_quotes(assets):
-    """Котировки Kraken: последняя цена + изменение с открытия дня (UTC)."""
-    kraken_assets = [a for a in assets if a.symbol in KRAKEN_PAIRS]
-    if not kraken_assets:
-        return
-    pairs = ",".join(KRAKEN_PAIRS[a.symbol][0] for a in kraken_assets)
-    resp = requests.get(f"{KRAKEN_API}/Ticker", params={"pair": pairs}, timeout=TIMEOUT)
-    resp.raise_for_status()
-    result = resp.json()["result"]
-    now = dj_timezone.now()
-    for asset in kraken_assets:
-        data = None
-        for key in KRAKEN_PAIRS[asset.symbol]:
-            data = result.get(key)
-            if data:
-                break
-        if not data:
-            continue
-        asset.current_price = Decimal(data["c"][0])  # c = [last, ...]
-        day_open = Decimal(data["o"])
-        asset.change_24h = ((asset.current_price - day_open) / day_open * 100).quantize(
-            Decimal("0.01")
-        )
-        asset.updated_at = now
-    Asset.objects.bulk_update(kraken_assets, ["current_price", "change_24h", "updated_at"])
-
-
-def _kraken_candles(asset, interval, limit=200):
-    """Свечи Kraken: [time, open, high, low, close, vwap, volume, count]."""
-    pair = KRAKEN_PAIRS[asset.symbol][0]
-    resp = requests.get(
-        f"{KRAKEN_API}/OHLC",
-        params={"pair": pair, "interval": KRAKEN_INTERVALS[interval]},
-        timeout=TIMEOUT,
-    )
-    resp.raise_for_status()
-    result = resp.json()["result"]
-    rows = next(v for k, v in result.items() if k != "last")  # там ровно одна пара
-    candles = [
-        Candle(
-            asset=asset,
-            interval=interval,
-            timestamp=datetime.fromtimestamp(int(row[0]), tz=timezone.utc),
-            open=row[1],
-            high=row[2],
-            low=row[3],
-            close=row[4],
-            volume=row[6],
-        )
-        for row in rows[-limit:]
-    ]
-    Candle.objects.bulk_create(candles, ignore_conflicts=True)
-
-
-# ---------- Крипто: фасад с автопереключением источника ----------
+# ---------- Крипта ----------
 
 def fetch_crypto_quotes(assets):
-    """Котировки: пробуем Binance, при недоступности — Kraken."""
-    try:
-        _binance_quotes(assets)
-    except requests.RequestException:
-        _kraken_quotes(assets)
+    """Котировки крипты: Binance, при недоступности — Kraken."""
+    return save_quotes(assets, source_for(Asset.AssetType.CRYPTO).fetch_quotes(assets))
 
 
 def fetch_crypto_candles(asset, interval, limit=200):
-    """Свечи: пробуем Binance, при недоступности — Kraken."""
-    try:
-        _binance_candles(asset, interval, limit)
-    except requests.RequestException:
-        _kraken_candles(asset, interval, limit)
+    """Свечи крипты: Binance, при недоступности — Kraken."""
+    save_candles(asset, interval, source_for(Asset.AssetType.CRYPTO).fetch_candles(asset, interval, limit))
 
 
-# ---------- Валюты: Frankfurter (данные ЕЦБ) ----------
+# ---------- Валюты ----------
 
 def fetch_forex_data(asset, days=FOREX_HISTORY_DAYS):
-    """Frankfurter: одним запросом тянем дневные курсы за полгода.
+    """Котировка и дневные свечи валютной пары за полгода (данные ЕЦБ)."""
+    source = source_for(Asset.AssetType.FOREX)
+    save_candles(asset, "1d", source.fetch_candles(asset, "1d", days))
+    save_quotes([asset], source.fetch_quotes([asset]))
 
-    У валютных пар нет внутридневных свечей (данные ЕЦБ обновляются раз в день),
-    поэтому интервал только '1d', а open=high=low=close.
-    """
-    base, quote = asset.ticker[:3], asset.ticker[3:]  # EURUSD -> EUR/USD
-    end = date.today()
-    start = end - timedelta(days=days)
-    resp = requests.get(
-        f"{FRANKFURTER_API}/{start}..{end}",
-        params={"from": base, "to": quote},
-        timeout=TIMEOUT,
-    )
-    resp.raise_for_status()
-    rates = resp.json()["rates"]  # {"2026-11-20": {"USD": 1.09}, ...}
 
-    candles = [
-        Candle(
-            asset=asset,
-            interval="1d",
-            timestamp=_to_utc(day),
-            open=price,
-            high=price,
-            low=price,
-            close=price,
-            volume=0,
-        )
-        for day, quote_rates in rates.items()
-        for price in [Decimal(str(quote_rates[quote]))]
-    ]
-    Candle.objects.bulk_create(candles, ignore_conflicts=True)
+# ---------- Курс USD -> BYN ----------
 
-    closes = sorted((day, Decimal(str(r[quote]))) for day, r in rates.items())
-    if not closes:
-        return
-    asset.current_price = closes[-1][1]
-    asset.updated_at = dj_timezone.now()
-    if len(closes) >= 2:
-        change = (closes[-1][1] - closes[-2][1]) / closes[-2][1] * 100
-        asset.change_24h = change.quantize(Decimal("0.01"))
-    asset.save()
+def fetch_byn_rate():
+    """Официальный курс Нацбанка РБ: сохраняет и возвращает, сколько BYN за 1 USD."""
+    rate = NbrbRateSource().fetch_usd_rate()
+    CurrencyRate.objects.update_or_create(code="BYN", defaults={"rate": rate})
+    logger.info("Курс НБРБ обновлён: 1 USD = %s BYN", rate)
+    return rate
 
 
 # ---------- Оркестратор ----------
 
 def update_market_data():
-    """Обновляет котировки и свечи всех активов. Возвращает список ошибок."""
+    """Обновляет котировки, свечи и курс BYN. Возвращает список текстов ошибок.
+
+    Ошибка одного источника не останавливает остальное: если Frankfurter
+    недоступен, крипта всё равно обновится.
+    """
     errors = []
     assets = list(Asset.objects.filter(is_active=True))
     crypto = [a for a in assets if a.asset_type == Asset.AssetType.CRYPTO]
@@ -221,19 +109,27 @@ def update_market_data():
     if crypto:
         try:
             fetch_crypto_quotes(crypto)
-        except requests.RequestException as exc:
-            errors.append(f"котировки крипты (Binance и Kraken недоступны): {exc}")
+        except SourceUnavailable as exc:
+            errors.append(f"котировки крипты: {exc}")
         for asset in crypto:
             for interval in CRYPTO_INTERVALS:
                 try:
                     fetch_crypto_candles(asset, interval)
-                except requests.RequestException as exc:
+                except SourceUnavailable as exc:
                     errors.append(f"свечи {asset.symbol} {interval}: {exc}")
 
     for asset in forex:
         try:
             fetch_forex_data(asset)
-        except requests.RequestException as exc:
+        except SourceUnavailable as exc:
             errors.append(f"данные {asset.symbol}: {exc}")
 
+    try:
+        fetch_byn_rate()
+    except SourceUnavailable as exc:
+        errors.append(f"курс BYN: {exc}")
+
+    for error in errors:
+        logger.error("Обновление рынка: %s", error)
+    logger.info("Обновление рынка завершено: активов %d, ошибок %d", len(assets), len(errors))
     return errors

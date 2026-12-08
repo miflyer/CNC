@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Asset, Candle
+from .models import Asset, Candle, CurrencyRate
 
 
 @admin.register(Asset)
@@ -14,3 +14,8 @@ class AssetAdmin(admin.ModelAdmin):
 class CandleAdmin(admin.ModelAdmin):
     list_display = ("asset", "interval", "timestamp", "open", "high", "low", "close")
     list_filter = ("interval",)
+
+
+@admin.register(CurrencyRate)
+class CurrencyRateAdmin(admin.ModelAdmin):
+    list_display = ("code", "rate", "updated_at")

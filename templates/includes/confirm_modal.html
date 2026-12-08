@@ -1,0 +1,12 @@
+{# Общее окно подтверждения. Открывается классом ConfirmDialog (static/js/cnc/dialog.js) для любой кнопки
+   или формы с атрибутом data-confirm-title (выход, сделка, отмена заявки). #}
+<dialog class="modal" id="confirm-modal" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="modal-box">
+        <h2 id="confirm-title" class="modal-title"></h2>
+        <p id="confirm-text" class="modal-text"></p>
+        <div class="modal-actions">
+            <button type="submit" value="cancel" class="btn btn-secondary" autofocus>{% t "Отмена" %}</button>
+            <button type="submit" value="ok" class="btn btn-dark" data-confirm-ok>{% t "Подтвердить" %}</button>
+        </div>
+    </form>
+</dialog>

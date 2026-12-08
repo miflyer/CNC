@@ -1,0 +1,23 @@
+{% load static %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ asset_version }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4f45c'/%3E%3Crect x='8' y='9' width='6' height='13' rx='1.5' fill='%231b2104'/%3E%3Crect x='18' y='12' width='6' height='8' rx='1.5' fill='%231b2104'/%3E%3C/svg%3E">
+<script>
+    // Тема ставится ДО отрисовки страницы, иначе тёмная тема «мигнёт» светлой.
+    (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("theme"); } catch (e) {}
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    })();
+    // Язык и валюта для JavaScript (форматирование живых цен, пересчёт в BYN)
+    window.APP = {
+        lang: "{{ lang }}",
+        currency: { code: "{{ currency.code }}", symbol: "{{ currency.symbol }}", rate: {{ currency.rate|stringformat:"s" }} },
+        urls: { prices: "{% url 'prices' %}" }
+    };
+</script>

@@ -1,69 +1,131 @@
 {% extends "base.html" %}
 
-{% block title %}Портфель — Биржа CNC{% endblock %}
+{% block title %}{% t "Портфель" %}{% endblock %}
+{% block crumbs %}<b>{% t "Портфель" %}</b>{% endblock %}
 
 {% block content %}
-    <h1>Портфель</h1>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">{% t "Портфель" %}</h1>
+            <p class="page-sub">{% t "Стартовый капитал" %}: {% money start_balance %}</p>
+        </div>
+        <a href="{% url 'history' %}" class="btn btn-secondary">{% t "История сделок" %}</a>
+    </div>
 
-    <div class="cards">
-        <div class="card">Свободные средства<strong>{{ wallet.balance }} $</strong></div>
-        <div class="card">Активы<strong>{{ positions_value }} $</strong></div>
-        <div class="card">Общая стоимость<strong>{{ equity }} $</strong></div>
-        <div class="card">PnL
-            <strong class="{% if pnl >= 0 %}positive{% else %}negative{% endif %}">
-                {{ pnl }} $ ({{ pnl_percent }} %)
-            </strong>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">{% t "Общая стоимость" %}</div>
+            <div class="stat-value">{% money summary.equity %}</div>
+            <div class="stat-meta">{% t "деньги + активы" %}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">{% t "Прибыль / убыток" %}</div>
+            <div class="stat-value {% if summary.pnl >= 0 %}positive{% else %}negative{% endif %}">{% money summary.pnl %}</div>
+            <div class="stat-meta">{% pct summary.pnl_percent %} {% t "от старта" %}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">{% t "Свободные средства" %}</div>
+            <div class="stat-value">{% money summary.cash %}</div>
+            <div class="stat-meta">{% if summary.reserved_cash %}{% t "ещё в заявках" %}: {% money summary.reserved_cash %}{% else %}{% t "доступно для покупок" %}{% endif %}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">{% t "В активах" %}</div>
+            <div class="stat-value">{% money summary.positions_value %}</div>
+            <div class="stat-meta">{% t "по текущим ценам" %}</div>
         </div>
     </div>
 
-    <h2>Позиции</h2>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Актив</th><th>Количество</th><th>Средняя цена</th>
-                <th>Текущая цена</th><th>Стоимость</th><th>PnL</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in rows %}
-                <tr>
-                    <td><a href="{% url 'asset_detail' row.position.asset.symbol %}">{{ row.position.asset.symbol }}</a></td>
-                    <td>{{ row.position.quantity }}</td>
-                    <td>{{ row.position.avg_price }}</td>
-                    <td>{{ row.price }}</td>
-                    <td>{{ row.value }}</td>
-                    <td class="{% if row.pnl >= 0 %}positive{% else %}negative{% endif %}">{{ row.pnl }}</td>
-                </tr>
-            {% empty %}
-                <tr><td colspan="6">Позиций нет — самое время что-нибудь купить на <a href="{% url 'index' %}">рынке</a>.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><div class="card-title">{% t "Структура портфеля" %}</div></div>
+            <div class="card-body">
+                <div class="alloc-bar" role="img" aria-label="{% t 'Структура портфеля' %}">
+                    {% for row in rows %}<span class="alloc-{{ forloop.counter0 }}" style="width: {{ row.share|stringformat:'s' }}%"></span>{% endfor %}
+                    {% if reserved_share %}<span class="alloc-reserved" style="width: {{ reserved_share|stringformat:'s' }}%"></span>{% endif %}
+                    <span class="alloc-cash" style="width: {{ cash_share|stringformat:'s' }}%"></span>
+                </div>
+                <div class="alloc-legend">
+                    {% for row in rows %}
+                        <div><i class="alloc-{{ forloop.counter0 }}"></i>{{ row.position.asset.symbol }} <b>{% pct row.share False %}</b></div>
+                    {% endfor %}
+                    {% if reserved_share %}<div><i class="alloc-reserved"></i>{% t "В заявках" %} <b>{% pct reserved_share False %}</b></div>{% endif %}
+                    <div><i class="alloc-cash"></i>{% t "Деньги" %} <b>{% pct cash_share False %}</b></div>
+                </div>
+            </div>
+        </div>
 
-    {% if pending_orders %}
-        <h2>Открытые заявки</h2>
-        <table class="table">
-            <thead>
-                <tr><th>Актив</th><th>Тип</th><th>Количество</th><th>Цена</th><th></th></tr>
-            </thead>
-            <tbody>
-                {% for order in pending_orders %}
-                    <tr>
-                        <td>{{ order.asset.symbol }}</td>
-                        <td>{{ order.get_side_display }} ({{ order.get_order_type_display }})</td>
-                        <td>{{ order.quantity }}</td>
-                        <td>{{ order.price }}</td>
-                        <td>
-                            <form method="post" action="{% url 'cancel_order' order.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="btn-cancel">Отменить</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% endif %}
+        <div class="card">
+            <div class="card-head"><div class="card-title">{% t "Позиции" %}</div></div>
+            <div class="table-wrap" style="margin-top: 14px">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>{% t "Актив" %}</th>
+                            <th class="right">{% t "Количество" %}</th>
+                            <th class="right hide-sm">{% t "Средняя цена" %}</th>
+                            <th class="right hide-sm">{% t "Текущая цена" %}</th>
+                            <th class="right">{% t "Стоимость" %}</th>
+                            <th class="right">{% t "Прибыль" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            {% with a=row.position.asset %}
+                            <tr class="is-link" data-href="{% url 'asset_detail' a.symbol %}">
+                                <td>
+                                    <a href="{% url 'asset_detail' a.symbol %}" class="asset-cell"><b>{{ a.symbol }}</b><span>{% t a.name %}</span></a>
+                                </td>
+                                <td class="right">{% qty row.position.quantity %}{% if row.position.reserved_quantity %}<br><span class="muted">{% t "в заявках" %}: {% qty row.position.reserved_quantity %}</span>{% endif %}</td>
+                                <td class="right hide-sm">{% price row.position.avg_price %}</td>
+                                <td class="right hide-sm">{% price row.price %}</td>
+                                <td class="right"><b>{% money row.value %}</b></td>
+                                <td class="right">
+                                    <span class="badge {% if row.pnl >= 0 %}badge-up{% else %}badge-down{% endif %}">{% money row.pnl %}</span>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                        {% empty %}
+                            <tr><td colspan="6" class="empty">{% t "Позиций пока нет." %} <a href="{% url 'index' %}">{% t "Перейти на рынок" %}</a></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-    <p><a href="{% url 'history' %}">История сделок →</a></p>
+        {% if pending_orders %}
+            <div class="card">
+                <div class="card-head"><div class="card-title">{% t "Открытые заявки" %}</div></div>
+                <div class="table-wrap" style="margin-top: 14px">
+                    <table class="table">
+                        <thead>
+                            <tr><th>{% t "Актив" %}</th><th>{% t "Тип" %}</th><th class="right">{% t "Количество" %}</th><th class="right">{% t "Цена" %}</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for order in pending_orders %}
+                                <tr>
+                                    <td><b>{{ order.asset.symbol }}</b></td>
+                                    <td>
+                                        <span class="badge {% if order.side == 'buy' %}badge-up{% else %}badge-down{% endif %}">{% t order.get_side_display %}</span>
+                                        <span class="muted">{% t order.get_order_type_display %}</span>
+                                    </td>
+                                    <td class="right">{% qty order.quantity %}</td>
+                                    <td class="right">{% price order.price %}</td>
+                                    <td class="right">
+                                        <form method="post" action="{% url 'cancel_order' order.pk %}" data-confirm-title="{% t 'Отменить заявку?' %}"
+                                                  data-confirm-text="{% t 'Зарезервированные деньги или актив вернутся на счёт. Восстановить заявку будет нельзя.' %}"
+                                                  data-confirm-ok="{% t 'Отменить заявку' %}"
+                                                  data-confirm-variant="danger">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="portfolio">
+                                            <button type="submit" class="btn btn-secondary btn-sm">{% t "Отменить" %}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
 {% endblock %}

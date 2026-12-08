@@ -1,0 +1,34 @@
+// Диаграмма классов: источники рыночных данных (market/sources.py)
+digraph sources_classes {
+    graph [fontname="Arial", nodesep=0.6, ranksep=0.8, pad=0.2, splines=spline];
+    node  [fontname="Arial", fontsize=10, shape=plain];
+    edge  [fontname="Arial", fontsize=9, arrowsize=0.8];
+
+    PriceSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«abstract»<BR/><I>PriceSource</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ supports(asset): bool<BR ALIGN='LEFT'/>+ fetch_quotes(assets): dict[str, Quote]<BR ALIGN='LEFT'/>+ fetch_candles(asset, interval, limit): list[CandleData]<BR ALIGN='LEFT'/># <I>_load_quotes(assets)</I> «abstract»<BR ALIGN='LEFT'/># <I>_load_candles(asset, interval, limit)</I> «abstract»<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    BinanceSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>BinanceSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _api: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"># _load_quotes(assets)<BR ALIGN='LEFT'/># _load_candles(asset, interval, limit)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    KrakenSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>KrakenSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _api: str<BR ALIGN='LEFT'/>- _pairs: dict<BR ALIGN='LEFT'/>- _intervals: dict<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ supports(asset): bool<BR ALIGN='LEFT'/># _load_quotes(assets)<BR ALIGN='LEFT'/># _load_candles(asset, interval, limit)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    FrankfurterSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>FrankfurterSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _api: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _rates(asset, days): list<BR ALIGN='LEFT'/># _load_quotes(assets)<BR ALIGN='LEFT'/># _load_candles(asset, interval, limit)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    FallbackSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>FallbackSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _sources: list[PriceSource]<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ supports(asset): bool<BR ALIGN='LEFT'/># _load_quotes(assets)<BR ALIGN='LEFT'/># _load_candles(asset, interval, limit)<BR ALIGN='LEFT'/>- _first_successful(call, what, sources)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    Quote [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«dataclass»<BR/><B>Quote</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ price: Decimal<BR ALIGN='LEFT'/>+ change_24h: Decimal | None<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    CandleData [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«dataclass»<BR/><B>CandleData</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ timestamp: datetime<BR ALIGN='LEFT'/>+ open, high, low, close: Decimal<BR ALIGN='LEFT'/>+ volume: Decimal<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    SourceUnavailable [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«exception»<BR/><B>SourceUnavailable</B></TD></TR></TABLE>>];
+    NbrbRateSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>NbrbRateSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _api: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ fetch_usd_rate(): Decimal<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    MarketServices [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«module (фасад)»<BR/><B>market.services</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ update_market_data(): list[str]<BR ALIGN='LEFT'/>+ fetch_crypto_quotes(assets)<BR ALIGN='LEFT'/>+ fetch_forex_data(asset)<BR ALIGN='LEFT'/>+ fetch_byn_rate(): Decimal<BR ALIGN='LEFT'/>+ save_quotes(assets, quotes)<BR ALIGN='LEFT'/>+ save_candles(asset, interval, candles)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    source_for [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER">«простая фабрика»<BR/><B>source_for(asset_type)</B></TD></TR></TABLE>>];
+    BinanceSource -> PriceSource [arrowhead=onormal, arrowsize=1.1];
+    KrakenSource -> PriceSource [arrowhead=onormal, arrowsize=1.1];
+    FrankfurterSource -> PriceSource [arrowhead=onormal, arrowsize=1.1];
+    FallbackSource -> PriceSource [arrowhead=onormal, arrowsize=1.1];
+    FallbackSource -> PriceSource [arrowhead=none, arrowtail=odiamond, dir=back, taillabel="1", headlabel="1..*", constraint=false, style=solid, xlabel="содержит"];
+    PriceSource -> Quote [style=dashed, arrowhead=vee, label="создаёт"];
+    PriceSource -> CandleData [style=dashed, arrowhead=vee];
+    PriceSource -> SourceUnavailable [style=dashed, arrowhead=vee, label="бросает"];
+    MarketServices -> source_for [style=dashed, arrowhead=vee, label="использует"];
+    source_for -> PriceSource [style=dashed, arrowhead=vee, label="возвращает"];
+    HttpSource [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="white" ALIGN="CENTER"><B>HttpSource</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ name: str<BR ALIGN='LEFT'/>+ timeout: int = 15<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"># _get_json(url, **params): dict<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+    PriceSource -> HttpSource [arrowhead=onormal, arrowsize=1.1];
+    NbrbRateSource -> HttpSource [arrowhead=onormal, arrowsize=1.1];
+    MarketServices -> NbrbRateSource [style=dashed, arrowhead=vee];
+    {rank=same; MarketServices}
+    {rank=same; Quote; CandleData; SourceUnavailable}
+}

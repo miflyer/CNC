@@ -14,9 +14,12 @@ ASSETS = [
 
 
 class Command(BaseCommand):
+    """python manage.py seed_assets — создаёт стартовый набор активов."""
+
     help = "Создаёт стартовый набор активов и отключает те, что выпали из списка"
 
     def handle(self, *args, **options):
+        """Отключает активы, которых больше нет в списке, и добавляет недостающие."""
         # Активы, которых больше нет в списке (например BNB), выключаем —
         # без данных они только мешают
         actual_tickers = {item["ticker"] for item in ASSETS}

@@ -1,29 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}Рейтинг игроков — Биржа CNC{% endblock %}
+{% block title %}{% t "Рейтинг игроков" %}{% endblock %}
+{% block crumbs %}<b>{% t "Рейтинг" %}</b>{% endblock %}
 
 {% block content %}
-    <h1>Рейтинг игроков</h1>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">{% t "Рейтинг игроков" %}</h1>
+            <p class="page-sub">{% t "Игроки по размеру капитала" %}</p>
+        </div>
+    </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>#</th><th>Игрок</th><th>Капитал</th><th>PnL</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in rows %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>{{ row.username }}</td>
-                    <td>{{ row.equity }} $</td>
-                    <td class="{% if row.pnl >= 0 %}positive{% else %}negative{% endif %}">
-                        {{ row.pnl }} $ ({{ row.pnl_percent }} %)
-                    </td>
-                </tr>
-            {% empty %}
-                <tr><td colspan="4">Игроков пока нет.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th style="width: 64px">#</th><th>{% t "Игрок" %}</th><th class="right">{% t "Капитал" %}</th><th class="right">{% t "Прибыль" %}</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr class="{% if row.is_me %}is-me{% endif %}">
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <span class="asset-cell"><b>{{ row.username }}</b>{% if row.is_me %}<span>({% t "это вы" %})</span>{% endif %}</span>
+                            </td>
+                            <td class="right"><b>{% money row.equity %}</b></td>
+                            <td class="right">
+                                <span class="badge {% if row.pnl >= 0 %}badge-up{% else %}badge-down{% endif %}">{% money row.pnl %} ({% pct row.pnl_percent %})</span>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="empty">{% t "Игроков пока нет." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 {% endblock %}

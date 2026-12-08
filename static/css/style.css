@@ -1,183 +1,547 @@
+/* =========================================================================
+   CNC Exchange — стили
+   Цвета вынесены в переменные, тёмная тема переопределяет их
+   в [data-theme="dark"] (атрибут ставит static/js/cnc/theme.js и скрипт в head.html).
+   ========================================================================= */
+
+:root {
+    --bg: #f0f0ed;
+    --surface: #ffffff;
+    --surface-2: #f6f6f3;
+    --border: #e4e4df;
+    --input-border: #cfcfc9;
+
+    --text: #1a1b1c;
+    --text-2: #5c5f63;
+    --text-3: #8d9094;
+
+    --accent: #d4f45c;
+    --accent-hover: #c6ea40;
+    --accent-soft: #f3fbd6;
+    --accent-ink: #1b2104;
+
+    --dark: #1f2022;
+    --dark-text: #ffffff;
+
+    --up: #12924f;
+    --up-soft: #e3f5ea;
+    --down: #d93f32;
+    --down-soft: #fbe7e5;
+    --hold-soft: #ececea;
+
+    --radius: 6px;
+    --radius-sm: 4px;
+
+    --sidebar-w: 220px;
+    --font: "Inter", Arial, sans-serif;
+
+    color-scheme: light;
+}
+
+[data-theme="dark"] {
+    --bg: #111213;
+    --surface: #1b1c1e;
+    --surface-2: #222326;
+    --border: #2b2d30;
+    --input-border: #3a3c40;
+
+    --text: #ececed;
+    --text-2: #a4a7ab;
+    --text-3: #72767b;
+
+    --accent-soft: #2a3313;
+
+    --dark: #e6e7e8;
+    --dark-text: #111213;
+
+    --up: #3cc47c;
+    --up-soft: #1c3226;
+    --down: #f06a5e;
+    --down-soft: #3a2220;
+    --hold-soft: #2a2b2e;
+
+    color-scheme: dark;
+}
+
+/* ---------- База ---------- */
+
+* { box-sizing: border-box; }
+
 body {
-    font-family: Arial, sans-serif;
-    background: #0e1420;
-    color: #e6e9ef;
     margin: 0;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
 }
 
-header {
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-3); }
+.text-2 { color: var(--text-2); }
+.positive { color: var(--up); }
+.negative { color: var(--down); }
+[hidden] { display: none !important; }
+
+/* ---------- Каркас: меню слева + контент ---------- */
+
+.app {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 12px;
+    background: var(--surface);
+}
+
+.brand { padding: 0 10px; font-weight: 600; font-size: 16px; }
+.brand small { display: block; font-weight: 400; font-size: 12px; color: var(--text-3); }
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+
+.nav a {
+    display: flex;
     align-items: center;
-    padding: 12px 24px;
-    background: #16202e;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    color: var(--text-2);
 }
 
-header a {
-    color: #7aa2f7;
-    text-decoration: none;
-    margin-left: 16px;
-}
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.nav a.active { background: var(--accent); color: var(--accent-ink); font-weight: 500; }
+.nav a svg { width: 17px; height: 17px; }
 
-header span {
-    color: #9aa5b1;
-}
+.sidebar-foot { margin-top: auto; padding: 0 10px; font-size: 13px; }
+.sidebar-foot b { display: block; font-weight: 600; }
+.sidebar-foot .num { color: var(--text-3); }
+.sidebar-foot form { margin-top: 8px; }
 
-header button {
-    background: none;
-    border: 1px solid #7aa2f7;
-    color: #7aa2f7;
-    padding: 4px 10px;
-    border-radius: 4px;
-    cursor: pointer;
-    margin-left: 12px;
-}
+.main { min-width: 0; padding: 18px 28px 40px; }
 
+/* ---------- Верхняя панель ---------- */
 
-main {
-    padding: 24px;
-}
-
-li {
-    margin: 6px 0;
-}
-
-/* --- Рынок, таблицы, торговля --- */
-
-.table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.table th,
-.table td {
-    text-align: left;
-    padding: 8px 12px;
-    border-bottom: 1px solid #1c2733;
-}
-
-.table th {
-    color: #9aa5b1;
-    font-weight: normal;
-}
-
-.muted {
-    color: #9aa5b1;
-}
-
-.positive {
-    color: #26a69a;
-}
-
-.negative {
-    color: #ef5350;
-}
-
-.big-price {
-    font-size: 1.8em;
-}
-
-#chart {
-    margin: 16px 0;
-}
-
-.intervals button {
-    background: #16202e;
-    border: 1px solid #2a3a4d;
-    color: #e6e9ef;
-    padding: 4px 12px;
-    margin-right: 8px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.trade-panel {
-    margin-top: 24px;
-    padding: 16px;
-    background: #131c28;
-    border-radius: 8px;
-}
-
-.trade-form {
-    margin: 12px 0;
-}
-
-.trade-form label {
-    margin-right: 12px;
-    color: #9aa5b1;
-}
-
-.trade-form input {
-    background: #0e1420;
-    border: 1px solid #2a3a4d;
-    color: #e6e9ef;
-    padding: 6px 8px;
-    border-radius: 4px;
-    margin-left: 6px;
-}
-
-.trade-form button,
-.btn-cancel {
-    padding: 6px 14px;
-    border-radius: 4px;
-    border: none;
-    cursor: pointer;
-    color: #fff;
-}
-
-.btn-buy {
-    background: #26a69a;
-}
-
-.btn-sell {
-    background: #ef5350;
-}
-
-.btn-cancel {
-    background: #3a4a5d;
-}
-
-/* --- Портфель и сообщения --- */
-
-.cards {
+.topbar {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 16px;
-    flex-wrap: wrap;
     margin-bottom: 24px;
 }
 
-.card {
-    background: #131c28;
-    border-radius: 8px;
-    padding: 14px 18px;
-    min-width: 160px;
-    color: #9aa5b1;
+.crumbs { display: flex; align-items: center; gap: 4px; color: var(--text-3); font-size: 13px; }
+.crumbs a:hover { color: var(--text); }
+.crumbs b { color: var(--text); font-weight: 500; }
+.crumbs svg { width: 14px; height: 14px; }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Кнопки ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--radius);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
-.card strong {
-    display: block;
+.btn svg { width: 15px; height: 15px; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-dark { background: var(--dark); color: var(--dark-text); }
+.btn-dark:hover { opacity: 0.85; }
+.btn-secondary { background: var(--surface-2); color: var(--text); }
+.btn-secondary:hover { background: var(--border); }
+.btn-ghost { background: transparent; color: var(--text-2); }
+.btn-ghost:hover { color: var(--text); }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
+.btn-block { width: 100%; }
+.btn-buy { background: var(--up); color: #fff; }
+.btn-sell { background: var(--down); color: #fff; }
+.btn-buy:hover, .btn-sell:hover { opacity: 0.9; }
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.icon-btn:hover { color: var(--text); }
+.icon-btn svg { width: 17px; height: 17px; }
+
+/* иконка темы: луна в светлой теме, солнце в тёмной */
+.theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+.balance-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-weight: 600;
+}
+.balance-pill span { font-weight: 400; color: var(--text-3); font-size: 12px; }
+
+/* ---------- Переключатели (RU/EN, интервал, вкладки) ---------- */
+
+.segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+.segmented button {
+    border: 0;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.segmented button:hover { color: var(--text); }
+
+.segmented [aria-pressed="true"],
+.segmented [aria-selected="true"] {
+    background: var(--dark);
+    color: var(--dark-text);
+}
+
+.segmented.full { display: flex; }
+.segmented.full > * { flex: 1; }
+
+.lang-switch { background: var(--surface); }
+.lang-switch form { display: contents; }
+
+/* ---------- Заголовки страниц ---------- */
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.page-title { font-size: 26px; font-weight: 600; }
+.page-sub { margin-top: 4px; color: var(--text-2); }
+.updated { font-size: 12px; color: var(--text-3); }
+
+/* ---------- Карточки ---------- */
+
+.card { background: var(--surface); border-radius: var(--radius); }
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 0;
+}
+
+.card-title { font-size: 15px; font-weight: 600; }
+.card-body { padding: 16px; }
+.card-foot { padding: 12px 16px; border-top: 1px solid var(--border); }
+
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------- Плитки с цифрами ---------- */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.stat { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.stat-label { font-size: 13px; color: var(--text-2); }
+.stat-value {
     margin-top: 6px;
-    font-size: 1.3em;
-    color: #e6e9ef;
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.stat-meta { font-size: 12px; color: var(--text-3); }
+
+/* ---------- Бейджи ---------- */
+
+.badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-.message {
-    padding: 10px 14px;
-    border-radius: 6px;
-    margin-bottom: 10px;
+.badge-up { background: var(--up-soft); color: var(--up); }
+.badge-down { background: var(--down-soft); color: var(--down); }
+.badge-hold { background: var(--hold-soft); color: var(--text-2); }
+
+/* ---------- Таблицы ---------- */
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; }
+
+.table th {
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-3);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
 }
 
-.message.success {
-    background: #14352f;
-    color: #7ee0c3;
+.table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-.message.error {
-    background: #3a2226;
-    color: #f2a0a8;
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .right { text-align: right; }
+.table tr.is-link { cursor: pointer; }
+.table tr.is-link:hover td { background: var(--surface-2); }
+.table tr.is-me td { background: var(--accent-soft); }
+.table .empty { padding: 32px 16px; text-align: center; color: var(--text-3); white-space: normal; }
+.table .empty a { color: var(--text); text-decoration: underline; }
+
+.asset-cell b { font-weight: 600; margin-right: 6px; }
+.asset-cell span { font-size: 12px; color: var(--text-3); }
+
+.sparkline { display: block; }
+.sparkline polyline { fill: none; stroke-width: 1.5; }
+.sparkline.up polyline { stroke: var(--up); }
+.sparkline.down polyline { stroke: var(--down); }
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
 }
 
-.pagination a {
-    color: #7aa2f7;
-    margin: 0 8px;
+/* ---------- Страница актива ---------- */
+
+.asset-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
 }
+
+.asset-hero h1 { font-size: 24px; font-weight: 600; }
+.asset-hero .pair { color: var(--text-3); font-size: 13px; }
+
+.big-price { text-align: right; }
+.big-price .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big-price .meta { font-size: 12px; color: var(--text-3); }
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 16px;
+    align-items: start;
+}
+
+#chart { height: 400px; margin: 8px; }
+
+.legend { display: flex; gap: 12px; font-size: 12px; color: var(--text-3); }
+.legend i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 4px; }
+
+/* ---------- Подсказка ---------- */
+
+.signal { padding: 16px; border-radius: var(--radius); background: var(--surface); border-left: 4px solid var(--hold-soft); }
+.signal.is-buy { border-left-color: var(--up); }
+.signal.is-sell { border-left-color: var(--down); }
+
+.signal-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); }
+.signal-action { margin-top: 6px; font-size: 22px; font-weight: 600; }
+.is-buy .signal-action { color: var(--up); }
+.is-sell .signal-action { color: var(--down); }
+.signal-text { margin-top: 6px; color: var(--text-2); font-size: 13px; }
+
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 14px 0 0; font-size: 13px; }
+.kv dt { color: var(--text-3); }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.disclaimer { margin-top: 12px; font-size: 11px; color: var(--text-3); }
+
+/* ---------- Формы ---------- */
+
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field + .field { margin-top: 12px; }
+.field label { font-size: 13px; color: var(--text-2); }
+
+.input-wrap { position: relative; display: flex; align-items: center; }
+
+.input {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+}
+
+.input:focus { outline: none; border-color: var(--text); }
+.input.has-suffix { padding-right: 52px; }
+.input-suffix { position: absolute; right: 10px; font-size: 13px; color: var(--text-3); pointer-events: none; }
+.input[aria-invalid="true"] { border-color: var(--down); }
+
+.field-error { font-size: 12px; color: var(--down); }
+.field-hint { font-size: 12px; color: var(--text-3); }
+.form-errors { margin-bottom: 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--down-soft); color: var(--down); font-size: 13px; }
+
+.trade-summary { margin: 14px 0; display: grid; gap: 4px; font-size: 13px; }
+.trade-summary div { display: flex; justify-content: space-between; gap: 12px; }
+.trade-summary span { color: var(--text-3); }
+.trade-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* надёжность пароля */
+.strength { margin-top: 8px; }
+.strength-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.strength-bars span { height: 4px; background: var(--hold-soft); }
+.strength[data-score="1"] .strength-bars span:nth-child(-n+1) { background: var(--down); }
+.strength[data-score="2"] .strength-bars span:nth-child(-n+2) { background: #e89413; }
+.strength[data-score="3"] .strength-bars span:nth-child(-n+3) { background: #9cbf34; }
+.strength[data-score="4"] .strength-bars span:nth-child(-n+4) { background: var(--up); }
+.strength-label { margin-top: 4px; font-size: 12px; color: var(--text-3); }
+
+.checklist { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-3); }
+.checklist li.ok { color: var(--up); }
+
+/* ---------- Структура портфеля ---------- */
+
+.alloc-bar { display: flex; height: 8px; background: var(--hold-soft); }
+.alloc-bar span { display: block; height: 100%; }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.alloc-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; }
+.alloc-legend b { color: var(--text); font-weight: 500; }
+
+.alloc-0 { background: #3d4a12; }
+.alloc-1 { background: var(--accent); }
+.alloc-2 { background: #7a9b2f; }
+.alloc-3 { background: #a7aab0; }
+.alloc-4 { background: #4a4d52; }
+.alloc-5 { background: #c9e889; }
+.alloc-cash { background: #d4d4ce; }
+
+/* ---------- Сообщения ---------- */
+
+.messages { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.message { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--up-soft); color: var(--up); }
+.message.error { background: var(--down-soft); color: var(--down); }
+
+.export { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+
+.pagination { display: flex; align-items: center; justify-content: space-between; color: var(--text-3); font-size: 13px; }
+
+/* ---------- Вход и регистрация ---------- */
+
+.auth { min-height: 100vh; padding: 16px; }
+.auth-form { max-width: 380px; margin: 40px auto; padding: 24px; background: var(--surface); border-radius: var(--radius); }
+.auth-form h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+.auth-form > p { margin-bottom: 18px; color: var(--text-2); }
+.auth-form .btn { margin-top: 18px; }
+.auth-alt { margin-top: 14px; text-align: center; color: var(--text-2); font-size: 13px; }
+.auth-alt a { color: var(--text); font-weight: 600; text-decoration: underline; }
+
+/* ---------- Окно подтверждения ---------- */
+
+.modal {
+    width: min(400px, calc(100vw - 32px));
+    padding: 20px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.modal::backdrop { background: rgba(0, 0, 0, 0.4); }
+.modal-title { font-size: 17px; font-weight: 600; }
+.modal-text { margin-top: 6px; color: var(--text-2); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.modal[data-variant="danger"] [data-confirm-ok], .modal[data-variant="sell"] [data-confirm-ok] { background: var(--down); color: #fff; }
+.modal[data-variant="buy"] [data-confirm-ok] { background: var(--up); color: #fff; }
+
+/* ---------- Адаптив ---------- */
+
+@media (max-width: 1100px) {
+    .detail-grid { grid-template-columns: minmax(0, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+
+    .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        overflow-x: auto;
+    }
+
+    .brand small, .sidebar-foot { display: none; }
+    .nav { flex-direction: row; }
+    .main { padding: 14px 14px 32px; }
+    .crumbs { display: none; }
+}
+
+@media (max-width: 560px) {
+    .stats { gap: 8px; }
+    .stat-value { font-size: 18px; }
+    .page-title { font-size: 22px; }
+    .big-price { text-align: left; }
+    .table th, .table td { padding-left: 10px; padding-right: 10px; }
+    .hide-sm { display: none; }
+    #chart { height: 300px; }
+    .topbar-actions .balance-pill { display: none; }
+}
+.alloc-reserved { background: repeating-linear-gradient(45deg, #9cbf34 0 3px, #d4f45c 3px 6px); }

@@ -1,44 +1,75 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ lang }}">
 <head>
-    <meta charset="UTF-8">
-    <title>{% block title %}Биржа CNC{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% include "includes/head.html" %}
+    <title>{% block title %}{% t "Рынок" %}{% endblock %} · CNC Exchange</title>
 </head>
 <body>
-    <header>
-        <strong>CNC Exchange</strong>
+<div class="app">
+    <aside class="sidebar">
+        <a href="{% url 'index' %}" class="brand">CNC Exchange<small>{% t "Симулятор биржи" %}</small></a>
 
-        <nav>
-            <a href="{% url 'index' %}">Рынок</a>
-            <a href="{% url 'leaderboard' %}">Рейтинг</a>
-
+        {% with url=request.resolver_match.url_name %}
+        <nav class="nav" aria-label="{% t 'Навигация' %}">
+            <a href="{% url 'index' %}" class="{% if url == 'index' or url == 'asset_detail' %}active{% endif %}">
+                {% include "includes/icon.html" with name="market" %}{% t "Рынок" %}
+            </a>
             {% if user.is_authenticated %}
-                <a href="{% url 'portfolio' %}">Портфель</a>
-                <a href="{% url 'history' %}">История</a>
-                <span>{{ user.username }}: {{ user.wallet.balance }} $</span>
-                <form method="post" action="{% url 'logout' %}" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit">Выйти</button>
-                </form>
-            {% else %}
-                <a href="{% url 'register' %}">Регистрация</a>
-                <a href="{% url 'login' %}">Вход</a>
+                <a href="{% url 'portfolio' %}" class="{% if url == 'portfolio' %}active{% endif %}">
+                    {% include "includes/icon.html" with name="portfolio" %}{% t "Портфель" %}
+                </a>
+                <a href="{% url 'history' %}" class="{% if url == 'history' %}active{% endif %}">
+                    {% include "includes/icon.html" with name="history" %}{% t "История" %}
+                </a>
             {% endif %}
+            <a href="{% url 'leaderboard' %}" class="{% if url == 'leaderboard' %}active{% endif %}">
+                {% include "includes/icon.html" with name="trophy" %}{% t "Рейтинг" %}
+            </a>
         </nav>
-    </header>
+        {% endwith %}
 
-    <main>
-        {% if messages %}
-            <div class="messages">
-                {% for message in messages %}
-                    <div class="message {{ message.tags }}">{{ message }}</div>
-                {% endfor %}
+        {% if user.is_authenticated %}
+            <div class="sidebar-foot">
+                <b>{{ user.username }}</b>
+                <span class="num">{% money user.wallet.balance %}</span>
+                <form method="post" action="{% url 'logout' %}"
+                      data-confirm-title="{% t 'Выйти из аккаунта?' %}"
+                      data-confirm-text="{% t 'Чтобы снова торговать, нужно будет войти заново.' %}"
+                      data-confirm-ok="{% t 'Выйти' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">{% include "includes/icon.html" with name="logout" %}{% t "Выйти" %}</button>
+                </form>
             </div>
         {% endif %}
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <nav class="crumbs" aria-label="{% t 'Хлебные крошки' %}">
+                {% block crumbs %}<b>{% t "Рынок" %}</b>{% endblock %}
+            </nav>
+            <div class="topbar-actions">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'portfolio' %}" class="balance-pill" title="{% t 'Свободные средства' %}">
+                        <span>{% t "Баланс" %}</span>{% money user.wallet.balance %}
+                    </a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-ghost">{% t "Войти" %}</a>
+                    <a href="{% url 'register' %}" class="btn btn-dark">{% t "Регистрация" %}</a>
+                {% endif %}
+                {% include "includes/controls.html" %}
+            </div>
+        </div>
+
+        {% include "includes/messages.html" %}
 
         {% block content %}{% endblock %}
     </main>
+</div>
+
+{% include "includes/confirm_modal.html" %}
+<script type="module" src="{% static 'js/main.js' %}?v={{ asset_version }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
