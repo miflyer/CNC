@@ -1,0 +1,54 @@
+# Локальный запуск всего проекта в Docker: docker compose up --build
+# Сайт: http://localhost:8000
+#
+# Три контейнера:
+#   db      — база PostgreSQL (общая для двух остальных, данные хранятся в томе pgdata);
+#   web     — сайт (gunicorn), при старте применяет миграции и создаёт активы;
+#   updater — фоновое обновление цен и исполнение лимитных заявок раз в 60 секунд.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cnc
+      POSTGRES_USER: cnc
+      POSTGRES_PASSWORD: cnc
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:  # «здоров», когда база принимает подключения
+      test: ["CMD-SHELL", "pg_isready -U cnc -d cnc"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    env_file: .env
+    environment: &app_env
+      DATABASE_URL: postgres://cnc:cnc@db:5432/cnc
+      DEBUG: "1"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:  # «здоров», когда сайт отвечает на запрос главной страницы
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      retries: 30
+
+  updater:
+    build: .
+    env_file: .env
+    environment: *app_env
+    # стартует, когда web уже применил миграции и отвечает — иначе оба
+    # контейнера одновременно создавали бы таблицы
+    depends_on:
+      web:
+        condition: service_healthy
+    command: python manage.py update_prices --loop 60
+    restart: unless-stopped  # упал — Docker поднимет контейнер заново
+
+volumes:
+  pgdata:

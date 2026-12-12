@@ -1,9 +1,0 @@
-2026-11-29 16:42:57 [INFO] market.sources: Binance: получено котировок 4 из 4
-2026-11-29 16:43:01 [INFO] market.sources: Frankfurter: получено котировок 1 из 1
-2026-11-29 16:43:02 [INFO] market.sources: Frankfurter: получено котировок 1 из 1
-2026-11-29 16:43:02 [INFO] market.services: Курс НБРБ обновлён: 1 USD = 3.0061 BYN
-2026-11-29 16:43:02 [INFO] market.services: Обновление рынка завершено: активов 6, ошибок 0
-2026-11-29 16:45:30 [INFO] accounts.signals: Вход: demo_trader
-2026-11-29 17:05:02 [INFO] trading.services: Лимитная заявка #4 размещена: demo_trader sell 0.10000000 ETH по 2993.91237816 $
-2026-11-29 17:16:40 [INFO] accounts.signals: Вход: demo_trader
-2026-11-29 17:16:42 [WARNING] trading.views: Сделка отклонена (demo_trader): Минимальная сумма сделки — 1.00
